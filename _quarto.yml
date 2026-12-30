@@ -1,38 +1,54 @@
 project:
   type: book
   output-dir: docs
+  resources:
+    - CNAME
 
 book:
   title: "Machine Learning for Environmental Science"
-  subtitle: "Course Notes"
+  subtitle: "An R-Based Introduction"
+  favicon: assets/favicon.svg
   author: "Andy Bunn"
   date: today
-  description: "Machine learning notes and exercises"
+  description: "An applied, R-based introduction to machine learning for environmental scientists"
   navbar:
     background: dark
     search: true
   chapters:
     - file: index.qmd
-      text: "Cover Page"
+      text: "Cover"
     - 00Welcome.qmd
-    - 01birdsBoot.qmd
-    - 01xAsideMethods_and_generics.qmd
-    - 02alpacaPermute.qmd
-    - 03crossValidationIntro.qmd
-    - 04HiDiddilyHoNeighborino.qmd
-    - 05SoManyChoices.qmd
-    - 06Discrete2Continuous.qmd
-    - 06xAsideOLS_Algebric_Matrix.qmd
-    - 07IfIOnlyHadABrain.qmd
-    - 07xAsideAnimateNeuralNet.qmd
-    - 08InTheBag.qmd
-    - 09iveJustSeenAFace.qmd
-    - 10PackagesUsed.qmd
-  repo-url: https://github.com/AndyBunn/machineLearningNotes
+    - part: "Learning to Evaluate"
+      chapters:
+        - 01birdsBoot.qmd
+        - 01xAsideMethods_and_generics.qmd
+        - 02alpacaPermute.qmd
+        - 03crossValidationIntro.qmd
+    - part: "Models You Can Read"
+      chapters:
+        - 04HiDiddilyHoNeighborino.qmd
+        - 05SoManyChoices.qmd
+        - 06Discrete2Continuous.qmd
+        - 06xAsideOLS_Algebric_Matrix.qmd
+    - part: "Models You Can't"
+      chapters:
+        - 07IfIOnlyHadABrain.qmd
+        - 07xAsideAnimateNeuralNet.qmd
+        - 08InTheBag.qmd
+    - part: "Reducing Dimensions"
+      chapters:
+        - 09iveJustSeenAFace.qmd
+  appendices:
+    - A1PackagesUsed.qmd
+  repo-url: https://github.com/AndyBunn/machineLearningBook
   repo-actions: [edit, issue]
+
+language:
+  section-title-appendices: "Back Matter and Appendices"
 
 bibliography: packages.bib
 reference-location: document
+suppress-bibliography: true
 
 format:
   html:
@@ -40,7 +56,7 @@ format:
     css: style.css
     code-fold: show
     toc: true
-    toc-depth: 3
+    toc-depth: 4
     number-sections: false
 
 execute:

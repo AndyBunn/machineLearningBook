@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this book, please cite it as below."
+title: "Machine Learning for Environmental Science: An R-Based Introduction"
+abstract: >-
+  An applied, R-based introduction to machine learning for environmental
+  scientists. It starts with resampling and model evaluation (the bootstrap,
+  permutation, and cross-validation) and then covers k-nearest neighbors,
+  decision and regression trees, neural networks, ensemble methods, and
+  dimensionality reduction, with an emphasis on building intuition and
+  getting things done in R rather than mathematical derivation. The book
+  originated as graduate course notes at Western Washington University.
+authors:
+  - family-names: Bunn
+    given-names: "Andrew G."
+    affiliation: "Western Washington University"
+    orcid: "https://orcid.org/0000-0001-9027-2162"
+url: "https://ml.andybunn.org/"
+repository-code: "https://github.com/AndyBunn/machineLearningBook"
+license: CC-BY-NC-SA-4.0
+keywords:
+  - machine learning
+  - cross-validation
+  - resampling
+  - random forests
+  - neural networks
+  - R
+  - environmental science
+  - ecology
+version: "0.1.0"

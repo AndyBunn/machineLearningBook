@@ -1,0 +1,8 @@
+asset_file,chapter_file,section,source_repository,source_url,author_credit,license,license_url,permission_status,notes
+"assets/leaves/*.jpg","09iveJustSeenAFace.qmd","What the data actually are","UCI Machine Learning Repository","https://doi.org/10.24432/C5RG76","","","","TO CHECK","One-Hundred Plant Species Leaves data set. Record authors and license."
+"assets/subject01v01.png","09iveJustSeenAFace.qmd","A bunch of mostly white guys","AT&T Laboratories (Olivetti faces)","","","","","TO CHECK","Photo of an identifiable person. data/faces.csv holds the full set."
+"assets/Six_sided_dice.png","02alpacaPermute.qmd","Your work","","","","","","TO CHECK","Source not recorded."
+"assets/onlyonetestfig.png","02alpacaPermute.qmd","Your work","","","","","","TO CHECK","Source not recorded."
+"assets/overUnder.png","03crossValidationIntro.qmd","Overfitting and Underfitting","","","","","","TO CHECK","Source not recorded."
+"assets/TrainTest.png","03crossValidationIntro.qmd","Holdouts, divide and conquer, train and test","","","","","","TO CHECK","Source not recorded."
+"assets/folds.png","03crossValidationIntro.qmd","Doing k-fold cross validation","","","","","","TO CHECK","Source not recorded."

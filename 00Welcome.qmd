@@ -62,7 +62,7 @@ The goal by the end isn't to have memorized a set of algorithms. It's to have en
 
 ## Technical Setup
 
-This document was written in Markdown using the **bookdown** package and built with **R version `r getRversion()`**. You should be reasonably up to date on your versions of R, RStudio, and relevant packages. You can update your packages by running:
+This document was written in Markdown using Quarto and built with **R version `r getRversion()`**. You should be reasonably up to date on your versions of R, RStudio, and relevant packages. You can update your packages by running:
 
 ``` r
 update.packages()
@@ -76,11 +76,11 @@ To follow along with the examples, you'll want a working RStudio project.
 Go to **File → New Project → New Directory → New Project**. Give it a name (for example `machineLearning-course`) and choose where to save it.
 
 2.  **Download the `data/` folder**\
-The datasets used in the examples are available in the `data/` folder of the course repository. Download that folder and place it inside your project directory.
+The datasets used in the examples are bundled into a single `data.zip`. Download it and unzip it inside your project directory.
 
-You can download the data directly from the GitHub [repo](https://github.com/AndyBunn/machineLearningNotes). The hard link to it is:
+You can download the data directly:
 
-https://github.com/AndyBunn/machineLearningNotes/releases/download/data-latest/data.zip 
+<https://ml.andybunn.org/data.zip>
 
 Once it's unzipped your folder structure should look something like this:
 
@@ -103,13 +103,14 @@ fishcatch <- read.csv("data/fishcatch.csv")
 
 
 ```{r include=FALSE}
-# automatically create a bib database for R packages
-knitr::write_bib(c(
-  .packages(), 'tidyverse', 'caret', 'boot', 'ggridges','PNWColors',
-  'C50','scales','class','plotly','rpart','Cubist','visNetwork','sparkline','neuralnet', 'nnet', 'ggthemes', 'gganimate', 'av', 'ipred', 'randomForest','gbm','ggrepel'),
-'packages.bib')
-# to build everything in docs/.
-# bookdown::render_book() 
-# to build a chapter only
-# bookdown::preview_chapter("05SoManyChoices.Rmd")
+# Automatically create a bib database for R packages.
+# Skipped if any package is missing so a partial install
+# can't drop entries from packages.bib.
+bibPkgs <- c('tidyverse', 'caret', 'boot', 'ggridges', 'PNWColors',
+  'C50', 'scales', 'class', 'plotly', 'rpart', 'Cubist', 'visNetwork',
+  'sparkline', 'neuralnet', 'nnet', 'ggthemes', 'gganimate', 'av',
+  'ipred', 'randomForest', 'gbm', 'ggrepel')
+if (all(bibPkgs %in% rownames(installed.packages()))) {
+  knitr::write_bib(c(.packages(), bibPkgs), 'packages.bib')
+}
 ```

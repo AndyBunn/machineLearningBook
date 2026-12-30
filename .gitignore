@@ -1,41 +1,33 @@
-# History files
-.Rhistory
-.Rapp.history
-# Session Data files
-.RData
-.RDataTmp
-# User-specific files
-.Ruserdata
-# Example code in package build process
-*-Ex.R
-# Output files from R CMD build
-/*.tar.gz
-# Output files from R CMD check
-/*.Rcheck/
-# RStudio files
+# RStudio
 .Rproj.user/
-# produced vignettes
-vignettes/*.html
-vignettes/*.pdf
-# OAuth2 token, see https://github.com/hadley/httr/releases/tag/v0.3
-.httr-oauth
-# knitr and R markdown default cache directories
-*_cache/
-/cache/
-# Temporary files created by R markdown
-*.utf8.md
-*.knit.md
-# R Environment Variables
-.Renviron
-# translation temp files
-po/*~
-# RStudio Connect folder
-rsconnect/
-.DS_Store
-data.zip
-todo.txt
-_freeze
-
-
+.Rhistory
+.RData
+.Ruserdata
+# Quarto
 /.quarto/
 **/*.quarto_ipynb
+# knitr cache (chapter-level folders e.g. 02DecompTrends_cache/)
+*_cache/
+# stray support folders left in root by single-file "Render" (not "Render Book")
+/*_files/
+# intermediate files
+*.log
+*.aux
+*.toc
+*.out
+# misc
+todo.txt
+.DS_Store
+data.zip
+.positai
+# base R graphics artifact (created by plot() under Rscript with no device)
+Rplots.pdf
+# docs/ is built and deployed by GitHub Actions (publish.yml), not committed
+docs/
+# _freeze/ is kept for freeze: auto (do not ignore)
+# working files (kept off GitHub)
+BOOK-PLAYBOOK.md
+NOTES-TO-BOOK-SPEC.md
+CRC-POLISH.md
+Steps2Publication.md
+BACKLOG.md
