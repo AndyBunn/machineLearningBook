@@ -22,9 +22,6 @@ library(caret)
 As usual we'll want `tidyverse`[@R-tidyverse] and `caret`[@R-caret] for cross validation. We'll be scalining with `scales`[@R-scales] and running kNN with `class`[@R-class]. 
 
 
-## Reading
-Chapter 3: Lazy Learning -- Classification Using Nearest Neighbors in Machine Learning with R: Expert techniques for predictive modeling, 3rd Edition. Link on Canvas.
-
 ## Classification Voting by Distance
 Most machine learning tasks come down to prediction, right? When the response variable (the left hand side of the equation) is categorical we call this classification. The kNN algorithm is a very simple but effective classifier that goes back to the 1950s and assigns membership to an unknown sample based on its proximity to known samples. It's used quite a bit because of its simplicity and often seen as a "recommender" algorithm (e.g., Netflix, Spotify, Amazon). We will learn more about other (slicker?) methods like  neural nets later on but kNN is still a workhorse in the classification game.
 
@@ -165,7 +162,7 @@ High-dimensional spaces occur all the time in science. Have four variables to de
 The kNN algorithm uses space explicitly as each variable becomes an equally weighted axis in the $n$ dimensional space. Because the algorithm for kNN doesn't teach itself to recognize which variables might be more important than others it's up to the analyst (that's you) to build a model sensibly.
 
 ## The kNN Algorithm
-The kNN is a dirt simple classifier the assigns membership based on the membership of points that are close by in the parameter space. Typically, the distance is Euclidean as we saw above. The text and materials linked on Canvas explain it all pretty well but I'll walk through an example based on the fruits and veggies examples in the reading real quick.
+The kNN is a dirt simple classifier the assigns membership based on the membership of points that are close by in the parameter space. Typically, the distance is Euclidean as we saw above. I'll walk through a quick example based on the fruits and veggies in Lantz (see Further Reading).
 
 ### Eat Your Fruits and Veggies
 
@@ -238,7 +235,7 @@ Make sense? Now this is a trivial example but I will note that ML is being used 
 
 ## Other Tidbits
 ### Rescaling
-The reading describes why variables used in kNN have to be on the same scale. I won't belabor that point here but this is a critical idea. When working in a parameter space that includes many different kinds of variables (length, width, number, whatever) they all need to be scaled to the same frame of reference before you can think about distance. The book uses a min|max normalization from 0 to 1 for all the variables and also talks about transforming to z-scores. In practice, scaling parameters should be computed using the training data only, and then applied to the test data. Computing scaling parameters on the full dataset can leak information from the test set into the model. 
+Variables used in kNN have to be on the same scale. This is a critical idea. When working in a parameter space that includes many different kinds of variables (length, width, number, whatever) they all need to be scaled to the same frame of reference before you can think about distance. The two common ways to do that are to rescale each variable from zero to one using its minimum and maximum, $(x - min) / (max - min)$, or to transform to z-scores, $(x - mean) / sd$. We'll use the first one here. In practice, scaling parameters should be computed using the training data only, and then applied to the test data. Computing scaling parameters on the full dataset can leak information from the test set into the model. 
 
 ### Categorical Predictors
 You can use categorical data in kNN but that doesn't mean that you should. Categorical data (e.g., `sex` in the penguin data) can be used in kNN but would have to be converted into numbers (e.g., 0 and 1) before being used to calculate distance. If you have multiple categories (e.g., `island` in the penguin data) it's not clear how you transform those into distance because coding them as integers won’t work. One possibility in that case is to put the categories as numbers equally spaced around a circle -- that way the distance between any pair of them is the same but that starts getting complicated fast. kNN might not be the best choice if you have a lot of categorical data that you want to use as predictors.
@@ -246,17 +243,17 @@ You can use categorical data in kNN but that doesn't mean that you should. Categ
 ## Worked Example
 
 ### Diagnostic Wisconsin Breast Cancer Database
-We are going to follow along with the book and look at the Diagnostic Wisconsin Breast Cancer Database. The data are archived [here](https://archive.ics.uci.edu/ml/datasets/Breast+Cancer+Wisconsin+%28Diagnostic%29) and I've put the csv file on Canvas. As you can read, there are 569 rows (samples) and 30 explanatory variables for the diagnosis (malignant or benign). There is also an id column that we will ignore (never use ID to predict!). The 30 explanatory variables are the mean, standard error, and largest (worst) value for 10 different characteristics of the digitized cell nuclei.
+Let's do this with a classic data set. The Diagnostic Wisconsin Breast Cancer Database has measurements from 569 breast tumors. For each one, a doctor used a fine needle to draw out some cells and then the cell nuclei were measured from a digital image. We also know the diagnosis: benign or malignant. Can we predict the diagnosis from what the cells look like?
 
-I'm not going to retype the textbook. Read the book along with the code below.
-
-Let's read the data, shuffle the rows to make sure they are random, drop the id column, and recode the diagnosis column to be a factor. 
+The data are archived [here](https://doi.org/10.24432/C5DW2B) and the file is in the `data/` folder. There are 10 different characteristics of the nuclei (radius, texture, area, smoothness, and so on) and each one gets three columns: the mean, the standard error, and the worst (the average of the three largest values). That gives us 30 predictors. There is also an id column that we will ignore. Never use ID to predict!
 
 As you work through the code below, focus on three things:
 
 1.	How the data are split into training and test sets
-2.	How the choice of $k$ affects predictions
-3.	How to interpret the confusion matrix rather than the raw accuracy alone
+2.	How to interpret the confusion matrix rather than the raw accuracy alone
+3.	How the choice of $k$ affects predictions
+
+Let's read the data, shuffle the rows to make sure they are in a random order, drop the id column, and recode the diagnosis column to be a factor. 
 
 ```{r,message = FALSE}
 wbcd <- read_csv("data/wisc_bc_data.csv")
@@ -272,86 +269,137 @@ And get a count of the response (diagnosis).
 ```{r}
 wbcd %>% count(diagnosis) %>% mutate(freq = n / sum(n))
 ```
-So far we are following along with the book but I'm using tidy syntax. The next step is to normalize the predictor variables to get them on the same scale. The book shows you how to write your own function `normalize` to get each variable on a scale from zero to one. While I applaud rolling your own functions, I'll use the `rescale` function in the `scales` library which does the same thing. Note that the `scales` library has all kinds of cool and useful transformations in it.
 
-```{r}
-wbcd_n <- wbcd %>% mutate(across(2:31, rescale))
-```
-
-Look at `area_mean` in the normalized data.
-```{r}
-wbcd_n %>% select(area_mean) %>% summary()
-```
-
-All systems go. Note that one difference here as compared to the book is that I've kept the `diagnosis` column in the data so far. I prefer keeping data together as long as possible but because the books pulls the diagnosis column out, I will bow to pressure and make the labels a separate object here.
-
-```{r}
-wbcd_labels <- wbcd_n %>% pull(diagnosis)
-wbcd_n <- wbcd_n %>% select(-diagnosis)
-```
+Keep that in mind. If we called every single tumor benign we'd be right `r round(mean(wbcd$diagnosis == "Benign") * 100)`% of the time and we'd be useless.
 
 ### Train/Test
-
-Let's get training and test data. Because the rows have already been shuffled, we can divide using row indices. The book, somewhat arbitrarily, uses 100 rows for the testing data. Because I've shuffled the data above (and you will have your own random shuffle), the results will be slightly different between the book, what I have below, and what you get when you run it. But they should be very similar. If they aren't, that tells you a lot about the stability of the approach.
+Because the rows have already been shuffled, we can split the data using row indices. We'll hold out 100 tumors for testing and train with the rest. 
 
 ```{r}
-wbcd_train <- wbcd_n[1:469,]
-wbcd_train_labels <- wbcd_labels[1:469]
-
-wbcd_test <- wbcd_n[470:569,]
-wbcd_test_labels <- wbcd_labels[470:569]
+wbcd_train <- wbcd[1:469,]
+wbcd_test <- wbcd[470:569,]
 ```
+
+### Rescale
+Do we have to rescale these? Look at the range of two of the predictors.
+
+```{r}
+wbcd_train %>% select(area_mean, smoothness_mean) %>% summary()
+```
+
+The areas are in the hundreds and thousands and the smoothness values are all tiny fractions. If we calculated distance with those as is, two tumors would be neighbors if they had a similar area and smoothness would hardly matter.
+
+I'll use the `rescale` function in the `scales` library to put every predictor on a scale from zero to one. Note that the `scales` library has all kinds of cool and useful transformations in it. The minimum and maximum come from the training data only and we use those same values to rescale the testing data. 
+
+```{r}
+wbcd_train_n <- wbcd_train %>% 
+  mutate(across(-diagnosis, ~ rescale(.x)))
+# use the range from the training data
+wbcd_test_n <- wbcd_test %>% 
+  mutate(across(-diagnosis, 
+                ~ rescale(.x, from = range(wbcd_train[[cur_column()]]))))
+```
+
+All systems go. 
 
 ### Run kNN
-And now we will do the classification using `knn`.
+And now we will do the classification using `knn`. It wants the predictors for the training data, the predictors for the testing data, and the known classes for the training data (`cl`) as separate objects. And we have to choose $k$. A common rule of thumb is to start with the square root of the number of training samples. The square root of 469 is a little under 22 and an odd number means there can't be a tie with two classes. So let's use 21 and we'll come back to that choice in a minute.
 
 ```{r}
-wbcd_test_pred <- knn(train = wbcd_train, 
-                      test = wbcd_test,
-                      cl=wbcd_train_labels,
-                      k=21)
+wbcd_test_pred <- knn(train = wbcd_train_n %>% select(-diagnosis), 
+                      test = wbcd_test_n %>% select(-diagnosis),
+                      cl = wbcd_train_n$diagnosis,
+                      k = 21)
 ```
 
-Let's take a look at that object of predictions. 
+There is no model to look at. All `knn` gives us is a prediction for each of the tumors in the testing data. Because these are the test data we know the truth for each of these cases. E.g.,:
 
 ```{r}
-table(wbcd_test_pred)
+tibble(preds = wbcd_test_pred, truth = wbcd_test$diagnosis)
 ```
 
-There are 100 predictions and 64 times the case was classified as Benign and 36 times as Malignant. Because these are the test data we know the real answers for each of these cases. E.g.,:
-
-```{r}
-tibble(preds = wbcd_test_pred, truth = wbcd_test_labels)
-```
-This is the predicted values from `knn` and the observed (aka truth aka reference) values. They are mostly the same (that's good!) but sometimes we have a misclassification (that's bad).
+Those are the predicted values from `knn` and the observed (aka truth aka reference) values. They are mostly the same (that's good!) but sometimes we have a misclassification (that's bad).
 
 ### The Confusion Matrix
 
-We can evaluate the fit with the aptly named [confusion matrix](https://en.wikipedia.org/wiki/Confusion_matrix) (i.e., which classes are confused with each other). The book uses the `CrossTable` function from the `gmodels` library. That's fine and has all the information you need (run `gmodels::CrossTable(x=wbcd_test_labels,y = wbcd_test_pred)`) to get the output the book shows. I'm going to show you the output using `confusionMatrix` function from `caret` which I see more commonly in the wild. 
+We can evaluate the fit with the aptly named [confusion matrix](https://en.wikipedia.org/wiki/Confusion_matrix) (i.e., which classes are confused with each other). I'm going to use the `confusionMatrix` function from `caret`. We have to tell it which class we are looking for, which it calls the positive class. We are looking for cancer so that's "Malignant."
 
 ```{r}
-cm <- confusionMatrix(data = wbcd_test_pred,reference = wbcd_test_labels)
+cm <- confusionMatrix(data = wbcd_test_pred,
+                      reference = wbcd_test$diagnosis,
+                      positive = "Malignant")
 cm
+```
+
+```{r, echo=FALSE}
+missed <- cm$table["Benign","Malignant"]
+falseAlarms <- cm$table["Malignant","Benign"]
+nMalignant <- sum(cm$table[,"Malignant"])
+nBenign <- sum(cm$table[,"Benign"])
 ```
 
 Don't freak out at all that information, we will walk through the most important parts. The key part being the table itself (`cm$table`). It's just four numbers and look at all we can infer from it!
 
-The predictions from `knn` are in rows. The truth (aka observed, aka reference) are in the columns. Thus, the top-left corner and the bottom-right corner are the cases that are classified correctly. The lower-left and upper-right corners are misclassifications. In this table we say that a result of "Benign" is a positive result and thus then the lower left shows that there is one false negative (aka type II error) and the upper right shows that there are two false positives (aka type I error).
+The predictions from `knn` are in rows. The truth (aka observed, aka reference) is in the columns. Thus, the top-left corner and the bottom-right corner are the cases that are classified correctly. That's `r sum(diag(cm$table))` of the `r sum(cm$table)` tumors, which is the accuracy. The other two corners are the misclassifications and they are different kinds of mistakes:
 
-These errors are summarized in the "Sensitivity" and "Specificity" (those of you that follow the COVID test and vaccine development will be familiar with those terms already). Sensitivity is the proportion of positives ("Benign") that are correctly identified while Specificity is the proportion of negatives ("Malignant") that are correctly identified.
+* The upper right is a false negative (aka type II error). The tumor was malignant and we said it was benign. Number of times we did that: `r missed`.
+* The lower left is a false positive (aka type I error). The tumor was benign and we said it was malignant. Number of times we did that: `r falseAlarms`.
 
-The other statistic in that sea that I'll break down a bit for you is kappa ($\kappa$). This is pretty much always reported when you see a classification. The kappa statistic is a number less than one that tells you how much better your classification is performing as compared to a random expectation. It's calculated as:
+These errors are summarized in the "Sensitivity" and "Specificity" (those of you that followed the COVID test and vaccine development will be familiar with those terms already). Sensitivity is the proportion of positives ("Malignant") that are correctly identified. We caught `r nMalignant - missed` of `r nMalignant`, or `r round(cm$byClass["Sensitivity"],2)`. Specificity is the proportion of negatives ("Benign") that are correctly identified. We got `r nBenign - falseAlarms` of `r nBenign`, or `r round(cm$byClass["Specificity"],2)`.
+
+The other statistic in that sea that I'll break down a bit for you is kappa ($\kappa$). This is pretty much always reported when you see a classification. The kappa statistic is a number less than or equal to one that tells you how much better your classification is performing as compared to a random expectation. It's calculated as:
 
 $$ \kappa = \frac{p_o - p_e}{1-p_e}$$
 
-where $p_o$ is the is the observed agreement, and $p_e$ is the expected agreement. There isn't a p-value for kappa but you can loosely think about it as a value < 0 means no agreement between the classes, 0–0.20 as slight agreement, 0.21–0.40 as fair, 0.41–0.60 as moderate, 0.61–0.80 as substantial, and 0.81–1 as excellent agreement. A pretty no nonsense but very thorough write up is on [stackexchange](https://stats.stackexchange.com/questions/82162/cohens-kappa-in-plain-english).
+where $p_o$ is the observed agreement, and $p_e$ is the agreement you'd expect by chance. There isn't a p-value for kappa but you can loosely think about it as a value < 0 means no agreement between the classes, 0–0.20 as slight agreement, 0.21–0.40 as fair, 0.41–0.60 as moderate, 0.61–0.80 as substantial, and 0.81–1 as excellent agreement. Ours is `r round(cm$overall["Kappa"],2)`. A pretty no nonsense but very thorough write up is on [stackexchange](https://stats.stackexchange.com/questions/82162/cohens-kappa-in-plain-english).
 
 There is a lot more in the `confusionMatrix` output but that's enough for now I think. For details on interpreting all the numbers in this function look at the help page. It's pretty clean: `?confusionMatrix`.
 
-### Some Interp
-The book walks through some of the important aspects and trade offs as you interpret this classification. Is it better for an analyst to worry about false positives or false negatives in terms of patient care? How does changing $k$ affect this classification? What about the variable normalization? What about the "right" number of predictors to use? I'll talk about each of these in the video but they are all important considerations.
+### Choosing k
+Was 21 a good choice for $k$? One way to find out is to try a bunch of values and see which works best. But we can't use the testing data to do that. If we pick the $k$ that does best on the testing data then we've used the testing data to build the model and we don't have anything left for an independent test. So what do we do? We cross validate with the training data. ABCv.
 
-## Your Work
+Here is a repeated 10-fold cross validation using `train` from `caret` with every odd $k$ from 1 to 61. Note that I'm giving it the training data before we rescaled it and using `preProcess = "range"`. That makes `caret` do the rescaling inside of each fold so that nothing leaks.
+
+```{r}
+knnCV <- train(diagnosis ~ ., data = wbcd_train,
+               method = "knn",
+               preProcess = "range",
+               tuneGrid = data.frame(k = seq(1, 61, by = 2)),
+               trControl = trainControl(method = "repeatedcv",
+                                        number = 10, repeats = 5,
+                                        savePredictions = TRUE))
+
+# get the skill for each k from the withheld folds
+kSkill <- knnCV$pred %>% 
+  group_by(k) %>%
+  summarise(Accuracy = mean(pred == obs),
+            Sensitivity = mean(pred[obs == "Malignant"] == "Malignant"),
+            Specificity = mean(pred[obs == "Benign"] == "Benign"))
+
+kSkill %>% pivot_longer(cols = -k) %>%
+  ggplot(aes(x = k, y = value, color = name)) +
+  geom_line(linewidth = 1) +
+  labs(x = "k", y = "Cross validated skill", color = NULL) +
+  theme_minimal()
+```
+
+```{r, echo=FALSE}
+bestK <- knnCV$bestTune$k
+sensAt <- function(kay) { round(kSkill$Sensitivity[kSkill$k == kay] * 100) }
+```
+
+The best accuracy is with $k=`r bestK`$. But look at how little the accuracy changes. If that's all you looked at you'd think that $k$ didn't matter much. The sensitivity tells a different story. With $k=`r bestK`$ we catch about `r sensAt(bestK)`% of the malignant tumors. With $k=21$ it's `r sensAt(21)`% and with $k=61$ it's down to `r sensAt(61)`%. Meanwhile the specificity barely moves. 
+
+Why? There are more benign tumors than malignant ones in these data. As $k$ gets bigger the neighborhood gets bigger and the more common class starts to win the vote.
+
+### So Is It Any Good?
+That depends on what a mistake costs. A false positive means that somebody has a terrible week and gets more tests. A false negative means that somebody goes home with cancer. Those aren't the same and the accuracy treats them as if they were. If I had to use this model I'd care a lot more about the sensitivity than the accuracy and I'd choose $k$ with that in mind.
+
+You'll run into the same thing with environmental data. Is it worse to say that the water is safe when it isn't or to close a beach for no reason? Is it worse to miss an invasive species or to send somebody out to look for one that isn't there? The confusion matrix won't answer that for you but it will tell you which kind of mistake you are making.
+
+And remember that we used all 30 predictors. Many of them are correlated (think about radius, perimeter, and area) which means that the size of the nuclei gets counted several times when we calculate distance. Do we need all of them? Could we do as well with five? You have all the tools you need to find out.
+
+## Exercises
 Let's use a cool data set of fish caught in Finland in 1917. There are 159 fish from seven species caught from [lake Laengelmavesi](https://www.google.com/maps/place/L%C3%A4ngelm%C3%A4vesi/@61.5563738,24.2872989,11z/). In addition to the species there are columns for the weight of the fish (in grams), three measurements of length: 1. Length from the nose to the beginning of the tail, 2. Length from the nose to the notch of the tail, and 3. Length from the nose to the end of the tail. All of the length measurements are in cm. There is also the width of the fish and its height (in cm) as well as the ratio of height to total length and the ratio of width to total length (in percent). The raw data are archived [here](http://jse.amstat.org/jse_data_archive.htm) and formatted nicely in the `fishcatch.csv` file.
 
 I'm going to read in the file and do some wrangling and cleaning. I'll drop all the `NA` values first. I'll limit the species we are going to classify to just three species. Then I select just four of the variables to predict species (weight, total length, height, and width) which are rescaled from zero to one. 
@@ -389,39 +437,7 @@ plot_ly(fishFiltered,
 
 What I want you to do is use `knn` in `fishFiltered` to classify species using the four variables. You'll have to specify $k$ obviously as well as come up with some kind of `train` and `test` scheme. You can use `knn` as above or use the `train` function in `caret` if you are feeling ambitious. No matter what, you need to do some cross validation. Summarize your findings. Feel free to expand the species, variables used, or the rescaling as well for those that really like to color outside the lines.
 
-```{r,echo=FALSE,eval=FALSE}
-trainRows <- sample(1:nrow(fishFiltered),nrow(fishFiltered)*0.5)
-fishTrain <- fishFiltered[trainRows,]
-fishTest <- fishFiltered[-trainRows,]
+## Further Reading
+Lantz B. 2019. Machine Learning with R: Expert Techniques for Predictive Modeling, 3rd Edition. Packt. Chapter 3 covers kNN and works through the same breast cancer data. 
 
-fishTrainLabels <- fishTrain %>% pull(common_name)
-fishTrain <- fishTrain %>% select(-common_name)
-
-fishTestLabels <- fishTest %>% pull(common_name)
-fishTest <- fishTest %>% select(-common_name)
-
-fishTestPred <- knn(train = fishTrain, 
-                    test = fishTest,
-                    cl=fishTrainLabels,
-                    k=3)
-confusionMatrix(data = fishTestPred,reference = fishTestLabels)
-```
-
-
-
-```{r, echo=FALSE,eval=FALSE}
-fitControl <- trainControl(method = "cv",
-                           number = 10,
-                           repeats = 10)
-
-k_grid <- expand.grid(k = seq(1, 25, by = 2))  # odd k to avoid ties
-
-knnOutput <- train(common_name ~ ., 
-              data = fishFiltered,
-              method = "knn", 
-              tuneGrid = k_grid,
-              trControl = fitControl)
-knnOutput
-confusionMatrix(knnOutput) # why 3 and not 1?
-```
-
+Wolberg W, Mangasarian O, Street N, Street W. 1993. Breast Cancer Wisconsin (Diagnostic). UCI Machine Learning Repository. <https://doi.org/10.24432/C5DW2B>. This is the source of the tumor data.

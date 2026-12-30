@@ -422,9 +422,9 @@ There are more benign applications for sure. The iNaturalist app and database ar
 
 Some of the techniques and methods used differ (e.g., neural nets are often combined with data reduction) but if you are interested and want to learn more this basic walk through will get you rolling.
 
-Which brings us to your work.
+Which brings us to the exercises.
 
-## Your work
+## Exercises
 
 OK so now it's your turn. We're going to run the same pipeline you just watched -- PCA for data reduction, nearest-neighbor classification, train and test -- but on plant leaves instead of human faces. It's a much more direct environmental application, and it turns out the conceptual structure is almost identical. Faces are flattened into pixel vectors; leaves are described by shape descriptor vectors. The math doesn't know the difference.
 
@@ -580,79 +580,3 @@ Report your overall accuracy. Higher or lower than the faces result (`r round(ta
 ```
 
 Include a short reflection. What worked? What surprised you? If accuracy is lower than you hoped, what would you try next -- more PCs, a different descriptor (margin? texture?), a different distance metric? What if we tried to classify to genus instead of species?
-
-```{r, echo=FALSE, eval=FALSE}
-# --- SOLUTION (hidden) ---
-library(tidyverse)
-library(ggrepel)
-set.seed(650)
-
-
-
-
-# --- Map species ---
-scores <- as_tibble(leafPCA$x) %>%
-  add_column(species = leafShape$species)
-
-avgScores <- scores %>%
-  group_by(species) %>%
-  summarise(PC1 = mean(PC1), PC2 = mean(PC2), PC3 = mean(PC3), PC4 = mean(PC4))
-
-ggplot(avgScores, aes(x = PC3, y = PC4, label = species)) +
-  geom_point() +
-  geom_text_repel(size = 2.5, max.overlaps = 20) +
-  labs(title = "100 species in eigenleaf space")
-
-# --- Train / Test / Classify ---
-nSpp     <- 100
-nSamples <- 16
-nTest    <- 4
-
-testIdx <- as.vector(sapply(0:(nSpp - 1), function(i) {
-  base <- i * nSamples
-  sample((base + 1):(base + nSamples), nTest)
-}))
-
-leafTest  <- leafShape[testIdx, ]
-leafTrain <- leafShape[-testIdx, ]
-
-Xtrain <- leafTrain %>% select(-species) %>% as.matrix()
-leafPCAtrain <- prcomp(Xtrain, center = TRUE, scale. = FALSE)
-
-eigenvaluesTrain <- leafPCAtrain$sdev^2
-cumVarTrain <- cumsum(eigenvaluesTrain) / sum(eigenvaluesTrain)
-thres99train <- min(which(cumVarTrain > 0.99))
-
-evTrain     <- leafPCAtrain$rotation[, 1:thres99train]
-evVals      <- eigenvaluesTrain[1:thres99train]
-scoresTrain <- leafPCAtrain$x[, 1:thres99train]
-
-Xtest    <- leafTest %>% select(-species) %>% as.matrix()
-testProj <- scale(Xtest,
-                  center = leafPCAtrain$center,
-                  scale  = leafPCAtrain$scale) %*% evTrain
-
-trainSpecies  <- leafTrain$species
-subjectScores <- aggregate(scoresTrain, list(trainSpecies), mean)
-
-distMat <- matrix(NA, nrow = nrow(subjectScores), ncol = nrow(testProj))
-rownames(distMat) <- as.character(subjectScores$Group.1)
-
-for (j in 1:ncol(distMat)) {
-  x1 <- testProj[j, ]
-  for (i in 1:nrow(distMat)) {
-    x2 <- as.numeric(subjectScores[i, -1])
-    m  <- x1 / sqrt(evVals[1:length(x1)])
-    n  <- x2 / sqrt(evVals[1:length(x1)])
-    distMat[i, j] <- sqrt(t(m - n) %*% (m - n))
-  }
-}
-
-trueLabels <- as.character(leafTest$species)
-predLabels <- rownames(distMat)[apply(distMat, 2, which.min)]
-acc <- mean(predLabels == trueLabels)
-cat("Overall accuracy:", round(acc * 100, 1), "%\n")
-# typically around 70-80%; harder than faces because 100 classes,
-# but the shape descriptor is specifically designed for leaf morphology
-# so it's not as bad as you might fear
-```

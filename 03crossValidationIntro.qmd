@@ -40,7 +40,7 @@ Overfitting is when a model is fit to the noise in your data as well as the sign
 The trick is, of course to solve the Goldilocks problem and get it just right.
 ![](assets/overUnder.png)
 
-This conundrum in Machine Learning is sometimes called the [Bias-Variance Tradeoff](Bias–variance_tradeoff) and it is ubiquitous in modeling. In today's analytic world you can fit thousands of different models at the push of a button. And the word is increasingly data rich with many many covariates. How do you chose the most parsimonious model? If your model has parameters that might need tuning, how do you go about that?
+This conundrum in Machine Learning is sometimes called the [Bias-Variance Tradeoff](https://en.wikipedia.org/wiki/Bias%E2%80%93variance_tradeoff) and it is ubiquitous in modeling. In today's analytic world you can fit thousands of different models at the push of a button. And the word is increasingly data rich with many many covariates. How do you chose the most parsimonious model? If your model has parameters that might need tuning, how do you go about that?
 
 Answer: There is no perfect way of course but cross validation gets us started.
 
@@ -350,7 +350,7 @@ But get this into your head when doing modeling: **ABCv**. Always be cross valid
 
 Until the revolution comes, computers are happy to do repetitive resampling as many times as we like. Take advantage of it.
 
-## Your Work
+## Exercises
 Let's use the adorable penguin data from the [Palmer Penguin library](https://allisonhorst.github.io/palmerpenguins/). And let's do something simple like ask if we can predict body mass ($y$) as a function of bill length ($x_1$) and species ($x_2$). 
 
 
@@ -377,76 +377,4 @@ bar <- mean(abs(lmMass$residuals))
 
 The R$^2$ for this unvalidated model is `r round(foo,3)` and the MAE is `r round(bar,3)`. 
 
-For your work this module, cross validate a model of body mass as a function of bill length and species. Do the cross validation how you see fit and report the mean R$^2$ and MAE. Be aware that there are a few `NA` values in the data. You should be able to do this "by hand" with a loop as well as use `caret`. Be aware of what the output structure from `caret::train` looks like. What is it actually returning?
-
-```{r, eval=FALSE, echo=FALSE}
-library(tidyverse)
-library(caret)
-data(penguins)
-# subset, clean, shuffle the data
-penguins2 <- penguins %>% 
-  select(body_mass, species,bill_len) %>%
-  drop_na() %>%
-  slice_sample(prop=1)
-
-# Create k equally size folds
-k <- 10
-penguins2$fold <- cut(seq(1,nrow(penguins2)),
-                      breaks=k,labels=FALSE)
-
-lm1Results <- data.frame(rsq=rep(NA,k), 
-                         mae=rep(NA,k),
-                         rmse=rep(NA,k))
-
-# loop through each fold
-for(i in 1:k){
-  testing <- penguins2[penguins2$fold==i,]
-  training <- penguins2[penguins2$fold!=i,]
-  
-  lm1 <- lm(body_mass~bill_len+species,data=training)
-  testing$yhat <- predict(lm1,newdata=testing)
-  lm1Results$rsq[i] <- cor(testing$yhat,testing$body_mass)^2
-  lm1Results$mae[i] <- mean(abs(testing$yhat - testing$body_mass))
-  lm1Results$rmse[i] <- sqrt(mean((testing$yhat - testing$body_mass)^2))
-}
-# Here is the mean rsq for lm1 
-mean(lm1Results$rsq)
-
-## Or
-fitControl <- trainControl(
-  method = "repeatedcv",
-  number = 10,
-  repeats = 10)
-
-lmCaretRepeatCV <- train(body_mass ~ bill_len + species, 
-                         data = penguins2, 
-                         method = "lm", 
-                         trControl = fitControl)
-lmCaretRepeatCV
-
-# or gam
-gamCaretRepeatCV <- train(body_mass ~ bill_len + species, 
-                          data = penguins2, 
-                          method = "gam", 
-                          trControl = fitControl)
-gamCaretRepeatCV
-
-# want to see the predictions?
-newDat <- expand_grid(bill_len=seq(30,60,by=1),
-                      species=levels(penguins2$species))
-newDat$body_mass_hat <- predict(gamCaretRepeatCV,newdata = newDat)
-
-ggplot() +
-  geom_point(data=penguins2,
-             mapping=aes(x=bill_len,
-                          y=body_mass,
-                          color=species),
-             alpha=0.5) +
-  geom_line(data = newDat,aes(x=bill_len,
-                              y=body_mass_hat,
-                              color=species),
-            size=1.1) +
-  labs(x="Bill length (mm)", y="Body mass (g)",
-       title = "Cross Validated Predictions with GAM")
-
-```
+For this exercise, cross validate a model of body mass as a function of bill length and species. Do the cross validation how you see fit and report the mean R$^2$ and MAE. Be aware that there are a few `NA` values in the data. You should be able to do this "by hand" with a loop as well as use `caret`. Be aware of what the output structure from `caret::train` looks like. What is it actually returning?

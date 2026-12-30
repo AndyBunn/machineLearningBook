@@ -51,9 +51,6 @@ library(gbm) # for boosting
 As usual we'll want `tidyverse`[@R-tidyverse]. The big workhorse for cross validation is the `caret`[@R-caret] library. And the a lot of other packages since we are covering a lot of algorithms: `rpart`[@R-rpart], `visNetwork`[@R-visNetwork], `ipred`[@R-ipred], `randomForest`[@R-randomForest], `gbm`[@R-gbm].
 
 
-## Reading
-Chapter 11: Improving Model Performance in Machine Learning with R: Expert techniques for predictive modeling, 3rd Edition. Link on Canvas.
-
 ## Decision Tree to Bagging to Tuning
 I'm going to show you four different approaches to the same classification problem. The first is a straight decision tree with `rpart`. The second is a "forest" of bagged trees. The third is a full "random forest." And finally, we can tune the random forest approach. At each step we will look at performance on withheld testing data. 
 
@@ -68,7 +65,7 @@ We will build models of increasing complexity:
 | Random Forest | Bagging + random feature selection |
 | Tuned Random Forest | Random forest with hyperparameters optimized |
 
-Each step generally reduces variance and improves prediction accuracy.
+The idea is that each step reduces the variance of the predictions. Does that always make them better? We'll see.
 
 ### Fish Your Wish
 Let's go back to the fish data we used in the initial kNN module. Go back and take a look if you don't remember. I'll read the data in, filter it a bit, drop the `NA` values, and make the common name a factor.
@@ -82,7 +79,7 @@ fishFiltered <- fish %>% select(-std_name, -sex) %>%
 
 ### Train and Test
 
-Because we are working with a reasonably large dataset (for our purposes), we'll split the data for training and testing.
+As usual, we'll split the data for training and testing. We'll use half of the fish for each.
 
 Instead of randomly sampling rows, we use `createDataPartition()` from `caret`, which performs a stratified split. This keeps the proportion of each fish species roughly the same in both the training and testing sets.
 
@@ -97,24 +94,46 @@ trainingFish <- fishFiltered[-rows2test, ]
 ```
 
 ### Straight Decision Tree
-Here is the simplest version of this classification task. I'll use `rpart` here. This is conceptually the same as using `C50` which we used in the decision tree. I want you to be aware that `rpart` is used commonly for classification as well as regression. Some of the details about how the splitting criteria are setup is different from `C50` but it's very similar. And `rpart` plays nicely with the `visTree` function which is nice. 
+Here is the simplest version of this classification task. I'll use `rpart` here. This is conceptually the same as using `C50` which we used in the decision tree chapter. I want you to be aware that `rpart` is used commonly for classification as well as regression. Some of the details about how the splitting criteria are setup is different from `C50` but it's very similar. And `rpart` plays nicely with the `visTree` function which is nice. 
 
 ```{r}
+rpartDefault <- rpart(common_name~.,
+                      data=trainingFish)
+visTree(rpartDefault)
+```
+
+How does it do on the testing data?
+
+```{r}
+obs <- testingFish$common_name
+pred <- predict(rpartDefault,testingFish, type = "class")
+table(predicted = pred, observed = obs)
+mean(pred == obs)
+```
+
+Look at the smelt. Every single one of them got called something else! A smelt is a tiny little fish. How can that be? It's because `rpart` won't try to split a group with fewer than 20 observations unless we tell it to. We only have `r nrow(trainingFish)` fish in the training data, so by the time the tree has the smelt and the pike off by themselves there aren't enough of them left to split and it calls them all pike. That's not a fair test of what a tree can do.
+
+So let's tell it to keep going until it runs out of useful splits. The `bagging` function we are about to use grows its trees this way too, so this will give us a fair comparison.
+
+```{r}
+growIt <- rpart.control(minsplit = 2, cp = 0)
 rpartModel <- rpart(common_name~.,
-                    data=trainingFish)
+                    data=trainingFish,
+                    control=growIt)
 visTree(rpartModel)
 ```
 
-One of the things to beware of is that this is the last graphical tree you'll see as we move forward. Because we are going to on to forests of trees, there is no easy visualization with other methods. Instead we interpret via performance metrics like accuarcy and kappa.
+One of the things to beware of is that this is the last graphical tree you'll see as we move forward. Because we are going to move on to forests of trees, there is no easy visualization with other methods. Instead we interpret via performance metrics like accuracy and kappa.
 
 And here is the confusion matrix on the testing data.
 
 ```{r}
-obs <- testingFish$common_name
 pred <- predict(rpartModel,testingFish, type = "class")
 rpartCM <- confusionMatrix(data = pred, reference = obs)
 rpartCM
 ```
+
+That's better. But this is a big tree grown on a small data set and we haven't pruned it. It's just the kind of tree that will change a lot if you give it different fish.
 
 ### Bagging
 
@@ -156,6 +175,7 @@ The important idea is that our dataset is not the population. It is only a sampl
 Bootstrapping treats the observed dataset as the best available approximation of that population. By sampling from it with replacement, we create many slightly different datasets that mimic the variability we might see if we repeatedly sampled from the real population.
 
 Each bootstrap dataset contains:
+
 - some observations multiple times
 - some observations not at all
 
@@ -166,14 +186,16 @@ Bagging takes advantage of this. Instead of trusting one model trained on one da
 The goal is not to create new information. The goal is to expose how sensitive the model is to small changes in the data and stabilize the predictions by averaging across many models.
 
 ### Random Forest (aka randomForest, aka rF)
-And now we will pull in the big algorithm. The `randomForest` approach is pretty ubiquitous in ML now. Make sure to read this section in the text and [watch the StatQuest guy explain it all](https://www.youtube.com/watch?v=J4Wdy0Wc_xQ&ab_channel=StatQuestwithJoshStarmer).
+And now we will pull in the big algorithm. The `randomForest` approach is pretty ubiquitous in ML now. If you'd like to see somebody draw it, [watch the StatQuest guy explain it all](https://www.youtube.com/watch?v=J4Wdy0Wc_xQ&ab_channel=StatQuestwithJoshStarmer).
 
 Random forests build on bagging but add an additional layer of randomness.
 
 In bagging:
+
 - every tree can consider all predictor variables when choosing a split.
 
 In random forests:
+
 - each split only considers a random subset of predictors.
 
 Why do this?
@@ -249,6 +271,66 @@ rbind(rpart=rpartCM$overall[1:2],
       tunedRandomForest = rfTunedCM$overall[1:2])
 ```
 
+So which one is the best? Careful. That's one split of the data with `r nrow(testingFish)` fish in the testing set. One fish is worth more than a percentage point of accuracy. If we split the data differently would we get the same answer?
+
+### Do It Again (and Again)
+Let's find out. Here is a function that splits the data in half at random, fits a tree, a bagged tree, and a random forest, and gets the accuracy of each one on the withheld data. Then it does that all over again until it has done it 50 times. 
+
+```{r}
+compareModels <- function(dat, nSplits = 50) {
+  # dat needs to have the class we are predicting in the first column
+  names(dat)[1] <- "class"
+  res <- tibble(split = 1:nSplits, tree = NA, bagging = NA, randomForest = NA)
+  for(i in 1:nSplits){
+    rows <- createDataPartition(dat$class, p = 1/2, list = FALSE)[,1]
+    test <- dat[rows,]
+    train <- dat[-rows,]
+    
+    m1 <- rpart(class ~ ., data = train, control = growIt)
+    m2 <- bagging(class ~ ., data = train, nbagg = 100)
+    m3 <- randomForest(class ~ ., data = train, ntree = 100)
+    
+    res$tree[i] <- mean(predict(m1, test, type = "class") == test$class)
+    res$bagging[i] <- mean(predict(m2, test) == test$class)
+    res$randomForest[i] <- mean(predict(m3, test) == test$class)
+  }
+  res
+}
+```
+
+I'm going to run it on the fish and then again on the breast cancer data from the kNN chapter. 
+
+```{r}
+wbcd <- read_csv("data/wisc_bc_data.csv") %>% select(-id) %>%
+  mutate(diagnosis = factor(diagnosis))
+# randomForest doesn't like spaces in the variable names
+names(wbcd) <- make.names(names(wbcd))
+
+fishSkill <- compareModels(fishFiltered %>% relocate(common_name))
+tumorSkill <- compareModels(wbcd %>% relocate(diagnosis))
+
+bind_rows(fish = fishSkill, tumors = tumorSkill, .id = "data") %>%
+  pivot_longer(cols = c(tree, bagging, randomForest), 
+               names_to = "model", values_to = "accuracy") %>%
+  mutate(model = factor(model, levels = c("tree","bagging","randomForest"))) %>%
+  ggplot(aes(x = model, y = accuracy)) +
+  geom_boxplot(fill = "grey90", outlier.shape = NA) +
+  geom_jitter(width = 0.15, height = 0, alpha = 0.4) +
+  facet_wrap(~data, scales = "free_y") +
+  labs(x = NULL, y = "Accuracy on withheld data") +
+  theme_minimal()
+```
+
+```{r, echo=FALSE}
+pct <- function(x) { round(mean(x) * 100, 1) }
+wins <- function(res) { sum(res$randomForest > res$tree) }
+```
+
+Start with the tumors. A single tree gets `r pct(tumorSkill$tree)`% of them right on average and the random forest gets `r pct(tumorSkill$randomForest)`%. That might not sound like much but think about it in terms of the mistakes. The error rate goes from `r 100 - pct(tumorSkill$tree)`% to `r 100 - pct(tumorSkill$randomForest)`%. The random forest beat the single tree in `r wins(tumorSkill)` of the 50 splits.
+
+The fish are a different story. The single tree averages `r pct(fishSkill$tree)`%, bagging is `r pct(fishSkill$bagging)`%, and the random forest is `r pct(fishSkill$randomForest)`%. The forest beats the tree in `r wins(fishSkill)` of the 50 splits. It's a little better on average but if you only did one split you could easily come away with the wrong idea.
+
+Why the difference? The tumor data have 30 predictors and hundreds of samples, so there are a lot of different ways to grow a useful tree and averaging over them pays off. With the fish we have eight predictors that are mostly different ways of measuring the same thing (size) and a training set of about 80 fish. No amount of voting will fix the fact that perch, roach, and ide are shaped alike. 
 
 ## Takeaway
 
@@ -256,7 +338,9 @@ Decision trees are easy to understand but often unstable.
 
 Bagging stabilizes trees by averaging across many bootstrap samples.
 
-Random forests go one step further by forcing trees to explore different predictors, producing a strong and reliable ensemble.
+Random forests go one step further by forcing trees to explore different predictors.
+
+Do they work? Often, and sometimes by a lot. That's why random forests are one of the first things people reach for. But a fancier algorithm isn't guaranteed to be better and it always costs you something, because you give up the tree that you could look at and explain. Compare it to something simple, on withheld data, more than once. ABCv.
 
 ## But where is the tree?
 
@@ -268,6 +352,7 @@ Bagging and random forests are different.
 Instead of fitting one tree, these methods fit many trees. Often hundreds.
 
 Each tree is trained on:
+
 - a bootstrap sample of the rows, and
 - (for random forests) a random subset of predictors when choosing splits.
 
@@ -296,9 +381,11 @@ So when we make a prediction for a new data point:
 3. The predictions are combined.
 
 For classification:
+
 - trees vote, and the majority class wins.
 
 For regression:
+
 - predictions are averaged.
 
 ### Which trees are used?
@@ -309,7 +396,7 @@ If the model contains 500 trees, the new observation is run through all 500 tree
 
 The individual trees are usually noisy and not very interesting on their own. The strength of bagging and random forests comes from the combined prediction of many trees.
 
-## Your Work
+## Exercises
 Let's assume that you are hip to the general idea of how `rpart` is doing its classification. Remember it works like the C5.0 algorithm with some differences in how many samples are required for a split. But it's essentially the same as C5.0.
 
 For each bullet below write a paragraph, or so, explaining to your peer reviewer:
@@ -366,7 +453,7 @@ avNNetTunedCM <- confusionMatrix(data = pred, reference = obs)
 avNNetTunedCM
 ```
 
-This worked well on the testing data.
+Did all that tuning help? Run it and see.
 
 What monstrous algorithm did you unleash on the data? A kNN variant? A SVM? Neural network? Multivariate Adaptive Regression Spline? Model Tree? Radial Basis Function? Self-Organizing Map? Did it work well on the testing data? Do you have any idea what it does? How did you tune it?
 
@@ -411,18 +498,22 @@ But when hundreds of them are added together, the combined model can become very
 Even though trees are built sequentially, predictions still use all trees in the model.
 
 For regression:
+
 - predictions are added together across trees.
 
 For classification:
+
 - trees contribute weighted votes that are combined into a final prediction.
 
 #### The key difference from bagging and random forests
 
 Bagging and random forests:
+
 - trees are built independently
 - trees reduce variance
 
 Boosting:
+
 - trees are built sequentially
 - trees reduce bias by correcting errors
 
@@ -487,3 +578,8 @@ Two important cautions:
 - You have to generate meta-model training data using out-of-sample predictions (typically from cross-validation), otherwise stacking can overfit badly.
 
 We are not doing stacking in this module, but it is a common approach in machine learning competitions and in applied work when you want to squeeze out a bit more predictive performance.
+
+## Further Reading
+Lantz B. 2019. Machine Learning with R: Expert Techniques for Predictive Modeling, 3rd Edition. Packt. Chapter 11 covers tuning with `caret`, bagging, boosting, and random forests.
+
+Breiman L. 2001. Random Forests. Machine Learning 45: 5-32. <https://doi.org/10.1023/A:1010933404324>. This is where random forests come from.

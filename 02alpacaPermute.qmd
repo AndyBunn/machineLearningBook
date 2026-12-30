@@ -8,44 +8,16 @@ knitr::opts_chunk$set(echo = TRUE,fig.align="center")
 ## Big Picture
 The data science approach to testing is so much easier than the way you have been taught statistics. Don't believe me? [This](https://www.youtube.com/watch?v=5Dnw46eC-0o) might convince you. It is the KEY to understanding the way we approaching permutation tests. Watch it with your coffee.
 
+Permutation tests aren't new. Fisher understood them, but shuffling data by hand thousands of times wasn't feasible in those days. If you skipped it, go back and read [Methods as Historical Artifacts](01birdsBoot.qmd#methods-as-historical-artifacts) in the bootstrapping chapter. Cheap computing is what made this practical.
+
 ## Reading
 Read through [this wonderful explanation](http://www.jwilber.me/permutationtest) of permutation tests using adorable alpacas. To go into a little more depth, read Allen Downey's fantastic posts [There is only one test!](http://allendowney.blogspot.com/2011/05/there-is-only-one-test.html) and  [There is still only one test](http://allendowney.blogspot.com/2016/06/there-is-still-only-one-test.html)
 
 Wilber J. 2019. THE PERMUTATION TEST: A Visual Explanation of Statistical Testing. https://www.jwilber.me/permutationtest/ Accessed `r format(Sys.time(), '%d-%B-%Y %H:%M')`.
 
-Downey A. 2016. There is still only one test. http://allendowney.blogspot.com/2011/05/there-is-only-one-test.html  Accessed `r format(Sys.time(), '%d-%B-%Y %H:%M')`.
+Downey A. 2016. There is still only one test. http://allendowney.blogspot.com/2016/06/there-is-still-only-one-test.html  Accessed `r format(Sys.time(), '%d-%B-%Y %H:%M')`.
 
 Downey A. 2011. There is only one test! http://allendowney.blogspot.com/2011/05/there-is-only-one-test.html Accessed `r format(Sys.time(), '%d-%B-%Y %H:%M')`.
-
-
-## Methods as Historical Artifacts
-
-Statistical methods are not timeless truths. They are responses to the constraints under which they were developed.
-
-Much of what we now call *classical statistical inference* took shape between the early 1900s and the mid-20th century, particularly through the work of Fisher, Neyman, and Pearson. This was a period in which repeated computation was effectively impossible. Inference had to be carried out with algebra, printed tables, and a small number of hand-calculated summaries of the data. These practical limits strongly shaped both the form and the philosophy of statistical methods.
-
-Because repeated sampling from a population could not be simulated, statisticians focused on:
-- Deriving closed-form sampling distributions (normal, t, chi-square, F)
-- Assuming parametric models that made those derivations possible
-- Using sufficient statistics to reduce calculation
-- Relying on asymptotic results when exact finite-sample distributions were unavailable
-
-These choices were not aesthetic preferences. They were pragmatic solutions to a real computational constraint.
-
-Ideas that resemble modern resampling were not unknown. Fisher understood permutation tests, but they were only practical for very small problems. What was missing was the ability to carry out thousands of repetitions cheaply. That changed with the spread of digital computing in the second half of the 20th century.
-
-By the 1970s, computational power had reached a point where repeated refitting and resampling were feasible. The bootstrap, introduced by Efron in 1979, made this shift explicit: uncertainty could be approximated by repeatedly reusing the observed data rather than by analytic approximation. Permutation tests, cross-validation, and other resampling-based methods followed naturally from the same computational turn.
-
-This does **not** mean classical inference is obsolete or misguided. Under well-specified models and small sample sizes, parametric methods can be efficient and powerful. But their dominance reflects historical constraints as much as philosophical necessity.
-
-A useful way to frame the contrast is:
-- Classical inference asks: *What would happen if we repeatedly sampled from a known model?*
-- Resampling asks: *What happens if this dataset stands in for the population?*
-
-Both approaches make assumptions. They simply make different ones explicit.
-
-Seen this way, modern resampling techniques are not a rejection of classical statistics. They are an alternative path that became viable once computation stopped being the limiting factor.
-
 
 ## Packages
 ```{r}
@@ -53,7 +25,7 @@ require(tidyverse)
 require(ggridges)
 ```
 
-I'll use a mix of tidy syntax and base syntax so we'll want `tidyverse`[@R-tidyverse]. We will also use `boot`[@R-ggridges] for some fun plots.
+I'll use a mix of tidy syntax and base syntax so we'll want `tidyverse`[@R-tidyverse]. We will also use `ggridges`[@R-ggridges] for some fun plots.
 
 ## Alpaca sim
 Let's implement it. We start with the data of course. We have 24 alpacas and assigned them evenly into treatment and control groups. The alpacas that got the fancy shampoo with be in Group 1 and the control animals are in Group 2. After some time period, we measured the resulting wool quality. I'm not sure what the units are and it doesn't really matter -- we will call it Wool Quality. Given the Note that I didn't copy the data exactly as it is on Wilber's because they used a random number generator to make the groups. But this example is very close to the original.
@@ -241,7 +213,7 @@ ggplot() +
 
 ```
 
-## Your work
+## Exercises
 I'd like you to take a crack at coding up a classic problem well handled by permutation. The case of the possibly crooked die. 
 
 I have a six sided die.
@@ -301,18 +273,3 @@ You have most everything already done.
 5. And I gave you one realization of the <span style="color:blue">simulated data</span> with `ranRollsSummary` and the resulting <span style="color:blue">$\delta$ value</span> as `randomXsq`
 
 What you can do now is figure out how to simulate many (say `m=1000`) cases of the simulated data to make the <span style="color:blue">distribution of $\delta$ under H$_0$</span> and then a p-value. I did this in less than 10 lines of code given the objects above so it's not a huge job. Good luck. Work with a classmate if you can.
-
-```{r,echo=FALSE,eval=FALSE}
-nSims <- 1000
-res <- numeric()
-for(i in 1:nSims){
-  # same ranRolls, ranRollsSummary, randomXsq as above
-  ranRolls <- tibble(value=sample(x = possibleValues,
-                                  size = nRolls,
-                                  replace = TRUE))  
-  ranRollsSummary <- ranRolls %>% count(value)
-  randomXsq <- sum((ranRollsSummary$n - Expected)^2 / Expected)
-  res[i] <- randomXsq
-}
-sum(obsXsq < res) / nSims
-```

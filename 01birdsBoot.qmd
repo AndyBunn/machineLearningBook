@@ -23,6 +23,7 @@ Statistical methods are not timeless truths. They are responses to the constrain
 Much of what we now call *classical statistical inference* took shape between the early 1900s and the mid-20th century, particularly through the work of Fisher, Neyman, and Pearson. This was a period in which repeated computation was effectively impossible. Inference had to be carried out with algebra, printed tables, and a small number of hand-calculated summaries of the data. These practical limits strongly shaped both the form and the philosophy of statistical methods.
 
 Because repeated sampling from a population could not be simulated, statisticians focused on:
+
 - Deriving closed-form sampling distributions (normal, t, chi-square, F)
 - Assuming parametric models that made those derivations possible
 - Using sufficient statistics to reduce calculation
@@ -37,7 +38,9 @@ By the 1970s, computational power had reached a point where repeated refitting a
 This does **not** mean classical inference is obsolete or misguided. Under well-specified models and small sample sizes, parametric methods can be efficient and powerful. But their dominance reflects historical constraints as much as philosophical necessity.
 
 A useful way to frame the contrast is:
+
 - Classical inference asks: *What would happen if we repeatedly sampled from a known model?*
+
 - Resampling asks: *What happens if this dataset stands in for the population?*
 
 Both approaches make assumptions. They simply make different ones explicit.
@@ -293,38 +296,6 @@ boot.ci(sdiOakBoot)
 
 I won't spoil the fun by describing all of them (`Normal` vs `Basic` vs `Percentile` vs `BCa`). Do some reading and experiment. Holler with questions.
 
-## Your work
+## Exercises
 
 Go ahead and calculate bootstraps of $D$ for for each habitat (Norway, Sitka, etc.) either with your own loop or with `boot`. Report on which habitats are different from the others in terms of bird community diversity. You should calculate confidence intervals of some kinds and do some visualizations. Report on what you see. Include a reflection at the end. What worked? What didn't? What victory can you share?
-
-```{r, echo=FALSE, eval=FALSE}
-# calculates SDI for each habitat, drops species column
-allHabitats <- lapply(birds[-1],  boot, statistic = sdiBootFunc, R = 1e4) 
-# put em in a df
-allHabitatsDF <- data.frame(sapply(allHabitats, function(x) x$t))
-
-ggplot() + geom_density(mapping=aes(x=allHabitatsDF$Oak1),
-                        fill="lightblue",
-                        color=NA,alpha=0.7) +
-  labs(x="Simpson's Diversity Index",
-       y="Density",
-       title = "Oak1")
-
-
-# calculates confidence intervals for each habitat
-allHabitats.ci <- lapply(allHabitats, boot.ci, type = "bca") 
-
-ci.df <- data.frame(row.names = 1:9,
-                    Habitat = names(allHabitats),
-                    SDI = sapply(allHabitats, function(x) x$t0),
-                    CI.lower = sapply(allHabitats.ci, function(x) x$bca[4]),
-                    CI.upper = sapply(allHabitats.ci, function(x) x$bca[5]))
-
-ggplot(data = ci.df, mapping = aes(x=SDI,y=reorder(Habitat,-SDI), 
-                                   xmin = CI.lower, xmax = CI.upper)) +
-  geom_errorbar(width = 0.2) +
-  geom_pointrange() +
-  labs(x="Simpson's Diversity Index",y=NULL) +
-  theme_minimal()
-# habitats aren't different!!
-```

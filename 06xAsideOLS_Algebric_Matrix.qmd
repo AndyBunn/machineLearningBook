@@ -11,6 +11,7 @@ In simple linear regression, we model the relationship between a predictor varia
 $$ y_i = \beta_0 + \beta_1 X_i + \epsilon_i $$
 
 where:
+
 - $y_i$ is the response variable for observation $i$,
 - $X_i$ is the predictor variable for observation $i$,
 - $\beta_0$ is the intercept,

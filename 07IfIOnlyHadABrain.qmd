@@ -23,22 +23,103 @@ library(sparkline) # visNetwork might need this loaded
 
 As usual we'll want `tidyverse`[@R-tidyverse] and `caret`[@R-caret] for cross validation. The main function for the NN we will be using is in `neuralnet`[@R-neuralnet]. We'll use`rpart`[@R-rpart] and do some visualization in `visNetwork`[@R-visNetwork] and `sparkline`[@R-sparkline].
 
-## Reading
-Chapter 7: Black Box Methods -- Neural Networks and Support Vector Machines in Machine Learning with R: Expert techniques for predictive modeling, 3rd Edition. Link on Canvas.
+## What's in the Box?
+Do you, dear reader, have the brain power to understand what happens in a neural network? Yes. Absolutely. Is it worth us spending the hours needed to work through all the calculus? I don't think so. But a network makes a prediction using nothing fancier than multiplication, addition, and one squiggly function. So let's build one small enough to do by hand.
 
-We are just going to cover neural networks in this module. So you can read the first half of the chapter. I'll let you tackle SVM on your own.
+### A Tiny Network
+Say we want to predict plant growth from temperature. Plants don't grow much when it's too cold or too hot and they are happiest somewhere in the middle. A straight line can't do that. We will scale temperature from zero to one and use a network with one input (temperature), two hidden neurons, and one output (growth).
 
-Chapter 12: Neural Networks!!! in The StatQuest Illustrated Guide to Machine Learning!!!
+Each hidden neuron does two things. First it multiplies the input by a weight and adds a constant called the bias. That's a slope and an intercept. You've been doing that since your first linear model. Then it squashes the result so that it falls between zero and one using the logistic function:
 
-## Punting
-Do you, dear reader, have the brain power to understand what happens in a neural network? Yes. Absolutely. Is it worth us spending the hours needed to cover all we'd need to cover to make the black box a transparent box? No. Should we split the difference and spend hours with the initial steps of the math and still not really understand the process anyways? I don't think so. So what do we do? I think we read the text, look at a few videos, and use neural networks carefully. 
+$$ \sigma(z) = \frac{1}{1 + e^{-z}} $$
 
+If you've ever fit a logistic regression you've seen that before too. A big negative $z$ gets squashed to about zero, a big positive $z$ gets squashed to about one, and there is a smooth S-shaped ramp in between.
 
-First,  [this silly five minute video](https://www.youtube.com/watch?v=bfmFfD2RIcg&ab_channel=Simplilearn) is pretty good with the idea of building a network and then using front propagation and back propagation to tune the network. That's all in the first four minutes actually. 
+I'm going to pick the weights myself. The first neuron will turn on when it's warm enough to grow and the second will turn on when it's too hot. Growth is the first one minus the second one. Here is the prediction for a nice day in the middle, with a temperature of 0.5.
 
-Second, do the reading and don't just jump to the example. It's pretty straight forward and at a good level for our purposes.
+```{r}
+squash <- function(z) { 1 / (1 + exp(-z)) }
 
-Third, the most in depth thing I think you should look at is the [StatQuest video](https://www.youtube.com/watch?v=CqOfi41LfDw&ab_channel=StatQuestwithJoshStarmer) (also linked from Canvas). I think it is worth watching all the way through to give you an idea of the architecture of a neural network. That's just the first of four videos -- I watched them all and they are excellent but might be more than you want to tackle. I definitely agree with the StatQuest guy. I like "Big Fancy Squiggle Fitting Machines" as a name more than "Neural Networks."
+temperature <- 0.5
+# hidden neurons: bias + weight * input, then squash
+warmEnough <- squash(-5 + 20 * temperature)
+tooHot <- squash(-15 + 20 * temperature)
+# output: bias + weight * neuron + weight * neuron
+growth <- 0 + 1 * warmEnough + -1 * tooHot
+
+warmEnough
+tooHot
+growth
+```
+
+It's warm enough, it isn't too hot, and the plant grows. Grab a calculator and do it yourself with a temperature of 0.1. You should get a growth of about 0.05. Too cold.
+
+That's a neural network making a prediction. Here is what it looks like across all the temperatures.
+
+```{r, fig.height=3.5}
+tinyNet <- tibble(temperature = seq(0, 1, by = 0.01)) %>%
+  mutate(warmEnough = squash(-5 + 20 * temperature),
+         tooHot = squash(-15 + 20 * temperature),
+         growth = warmEnough - tooHot)
+
+tinyNet %>%
+  pivot_longer(cols = -temperature) %>%
+  mutate(name = factor(name, levels = c("warmEnough", "tooHot", "growth"))) %>%
+  ggplot(aes(x = temperature, y = value)) +
+  geom_line(linewidth = 1, color = "darkgreen") +
+  facet_wrap(~name) +
+  scale_x_continuous(breaks = c(0, 0.5, 1)) +
+  labs(x = "Temperature (scaled)", y = "Output") +
+  theme_minimal()
+```
+
+Two S-shaped curves went in and a hump came out. Add more neurons and you can add up more curves to make more complicated squiggles. That's where all the flexibility comes from. Josh Starmer at StatQuest calls neural networks "Big Fancy Squiggle Fitting Machines" and I like that name a lot better.
+
+### Where Do the Weights Come From?
+I cheated. I knew the answer I wanted and picked weights that gave it to me. The computer has to find them from the data and it goes something like this:
+
+1. Start with random weights. The predictions will be terrible.
+2. Run the data through the network and measure the error.
+3. Figure out which way to nudge each weight to make the error a little smaller.
+4. Nudge all the weights and go back to step two. Stop when nudging doesn't help anymore.
+
+Step two is called forward propagation because the data move from the inputs to the output. Step three is called back propagation because it starts with the error at the output and works backwards through the network, using the chain rule to find how much each weight contributed. That's the calculus I'm skipping.
+
+Does it work? Let's find out using a problem where we know the answer. I'll simulate some noisy growth data from the tiny network above, hand it to `neuralnet` without telling it the weights I used, and see if it can find the hump. Because the starting weights are random, some starts end up in better places than others. So I'll have it start five times and keep the best one.
+
+```{r}
+set.seed(42)
+toy <- tibble(temperature = runif(60)) %>%
+  mutate(growth = squash(-5 + 20 * temperature) - 
+           squash(-15 + 20 * temperature) + 
+           rnorm(60, sd = 0.05))
+
+# rep = 5 fits it five times from different random weights
+# a smaller threshold makes it keep nudging for longer
+toyNet <- neuralnet(growth ~ temperature, data = toy, 
+                    hidden = 2, threshold = 0.001, rep = 5)
+
+# keep the one with the smallest error
+best <- which.min(toyNet$result.matrix["error",])
+tinyNet$predicted <- predict(toyNet, tinyNet, rep = best)[,1]
+
+ggplot() +
+  geom_point(data = toy, mapping = aes(x = temperature, y = growth),
+             alpha = 0.5) +
+  geom_line(data = tinyNet, mapping = aes(x = temperature, y = growth),
+            linetype = "dashed") +
+  geom_line(data = tinyNet, mapping = aes(x = temperature, y = predicted),
+            color = "darkgreen", linewidth = 1) +
+  labs(x = "Temperature (scaled)", y = "Growth") +
+  theme_minimal()
+```
+
+The dashed line is the truth and the green line is what the network learned. It found the hump.
+
+### So Why Is It a Black Box?
+We could name the neurons in the tiny network because I built it that way. When the computer picks the weights nobody hands out names. Even our little network has seven weights. Add a pile of predictors and a few more neurons and you'll have hundreds of them, all working together, and no single one means much of anything. You can look at every number in the box and still not be able to say why it made the prediction it did.
+
+It also means that a network can have more weights than you have data. That should make you nervous about overfitting. It makes me nervous.
 
 ## Example: Here Comes the Sun
 Let's go ahead and implement a neural network using `neuralnet` and do so using some data on solar radiation (sunlight) and weather. 
@@ -148,14 +229,19 @@ rsq
 mae
 ```
 
-First. Weird tree, huh? Are those tghe variables you would have thought were important? Second. The fit isn't great. The skill on withheld data is `r round(rsq * 100,2)`%. And `r round(mae,2)` seems like a lot of error given that the mean daily kWh/m$^2$ value is `r round(mean(solarDay$kWh_m2),2)`. This is clearly a hard regression problem.
+First. Weird tree, huh? Are those the variables you would have thought were important? Second. The fit isn't great. The skill on withheld data is `r round(rsq * 100,2)`%. And `r round(mae,2)` seems like a lot of error given that the mean daily kWh/m$^2$ value is `r round(mean(solarDay$kWh_m2),2)`. This is clearly a hard regression problem.
 
 ## Big Fancy Squiggle Fitting Machine aka Neural Network
-Here we go with a neural net. First we rescale the data so that all the values range from zero to one. Then we apply a neural net model on the same testing and training splits.
+Here we go with a neural net. First we rescale the data so that all the values in the training data range from zero to one. Note that I get the minimum and maximum of each variable from the training data only and then use those to rescale everything. If we used all the data, the testing data would leak into the model. It does mean that some of the testing values will fall outside of zero to one and that's fine. Then we apply a neural net model on the same testing and training splits.
 
 ```{r}
+# keep the training range of the response so we can unscale later
+kWhRange <- range(training$kWh_m2)
+
+# rescale each variable using the range in the training data
 solarDayRescale <- solarDay %>%
-  mutate(across(everything(), scales::rescale))
+  mutate(across(everything(),
+                ~ scales::rescale(.x, from = range(training[[cur_column()]]))))
 
 testing <- solarDayRescale[rows2test,]
 training <- solarDayRescale[-rows2test,]
@@ -183,6 +269,8 @@ Here are a few things about it though:
 * The middle nodes are the hidden nodes. Here we have one layer of five hidden nodes. The `neuralnet` function we used allows for up to three hidden layers.
 * On the right is the output node of the final prediction.
 
+Count up all those arrows. This network has `r sum(!is.na(unlist(nn1$weights)))` weights and we trained it with `r nrow(training)` days of data. Hmm.
+
 
 Let's see how it does.
 
@@ -192,27 +280,25 @@ pred <- predict(nn1,testing)[,1]
 # the [,1]? The predict function for nn objects 
 # returns a 1-column matrix. Annoying.
 
-rsq <- cor(pred,obs)^2
-mae <- mean(abs(obs - pred))
-rsq
-mae
+rsqNN <- cor(pred,obs)^2
+maeNN <- mean(abs(obs - pred))
+rsqNN
+maeNN
 ```
 
-Wow. Out of the gate, we've doubled our predictive power at `r round(rsq * 100,2)`%. But since `r round(mae,2)` is a scaled number, we will have to get it back into the original units of kWh/m$^2$/day to interpret it.  
+Out of the gate, the skill on withheld data goes from `r round(rsq * 100,2)`% with the regression tree to `r round(rsqNN * 100,2)`% with the neural net. But since `r round(maeNN,2)` is a scaled number, we will have to get it back into the original units of kWh/m$^2$/day to interpret it. Because an error is a difference between two values, the minimum cancels out and all we have to do is multiply by the range.
 
 ```{r}
-unscale <- function(x){
-  (x * max(solarDay$kWh_m2)) - 
-    (min(solarDay$kWh_m2) + min(solarDay$kWh_m2))
-}
-unscale(mae)
+maeNN * diff(kWhRange)
 ```
 
-So here with very little effort we have dramatically improved our model. The fit is much better.
+So the typical error drops from `r round(mae,2)` to `r round(maeNN * diff(kWhRange),2)` kWh/m$^2$/day. Not bad for very little effort.
+
+Before you get too excited, know that a neural net starts from random weights. Change the seed and you get a different model with different skill, even with the exact same training and testing data. I refit this one 150 times that way and the R$^2$ on the withheld data was mostly between about 0.5 and 0.85. That's a huge spread! And the fit you see above landed near the top of it, so we got lucky. When I changed the split each time too, the typical R$^2$ was closer to 0.7. One fit on one split of `r nrow(solarDay)` days isn't enough to tell you how good this model is. You know what's coming. ABCv.
 
 Can we do more?
 
-## Your Work
+## Exercises
 Rather than give you a new data set. I want you to do some  neural network modeling in `caret` on these data. And make some effort to tune it. Some of you are already `caret` enthusiasts and some have shied away from it. Time to get everybody on board with `train`, and its arguments `trainControl`,and `tuneGrid`. And try out more than one `method`.
 
 There are two dozen different neural network implementations that caret knows about. Look them over [here](https://topepo.github.io/caret/train-models-by-tag.html#neural-network). The go from Bayesian Regularized Neural Networks (`method = "brnn"`) to Stacked AutoEncoder Deep Neural Network (`method = "dnn"`). What are those? I don't really know other than they are neural net implementations. The model we've used above is simply `method = "neuralnet"`. You can see what the tuneable parameters are via `modelLookup`. E.g., `modelLookup(model = "neuralnet")` tells you that there are three parameters that you can tune (i.e., `layer1`, `layer2`, `layer3`). Those are the numbers of neurons in the hidden layers. Beware! You can easily make a tuning grid that has many permutations. Say you wanted to test between 1 and 3 neurons in each layer:
@@ -231,34 +317,9 @@ So try at least one neural net algorithm and do a little tuning. What kind of sk
 
 Easiest to run `train` with the rescaled data set (`solarDayRescale`). Since you'll be doing cross validation there is no need to specify a training and test data split by hand. 
 
-```{r,eval=FALSE,echo=FALSE,message=FALSE,warning=FALSE}
-library(caret)
+## Further Reading
+Lantz B. 2019. Machine Learning with R: Expert Techniques for Predictive Modeling, 3rd Edition. Packt. Chapter 7 covers neural networks and support vector machines. The first half is on neural networks and it's pitched at a good level for what we did here. I'll let you tackle SVM on your own.
 
-solarGrid <- expand.grid(layer1=c(1,2,3),
-                         layer2=c(0,1,3,5),
-                         layer3=c(0,1,3,7))
+Starmer J. 2022. The StatQuest Illustrated Guide To Machine Learning. ISBN 979-8811583607. See Chapter 12: Neural Networks!!!
 
-solarControl <- trainControl(method = "repeatedcv",
-                             number = 5,
-                             repeats = 5)
-nn1 <- train(kWh_m2~.,
-             data = solarDayRescale,
-             method = "neuralnet",
-             tuneGrid=solarGrid,
-             trControl = solarControl)
-nn1
-
-
-solarGrid <- expand.grid(size=6:10,
-                         decay = seq(0,0.004,by=0.0001))
-
-nn2 <- train(kWh_m2~.,
-             data = solarDayRescale,
-             method = "nnet",
-             tuneGrid=solarGrid,
-             trControl = solarControl,
-             trace = FALSE)
-nn2
-
-
-```
+If you'd rather watch than read, [this silly five minute video](https://www.youtube.com/watch?v=bfmFfD2RIcg&ab_channel=Simplilearn) is pretty good on building a network and then using forward and back propagation to tune it. For more depth, the [StatQuest video](https://www.youtube.com/watch?v=CqOfi41LfDw&ab_channel=StatQuestwithJoshStarmer) is worth watching all the way through. That's just the first of four. I watched them all and they are excellent.

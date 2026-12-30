@@ -1,0 +1,89 @@
+# Data Sources {#sec-data-sources}
+
+Here is where the data in this book came from, what was done to each file before you got it, and who to cite if you use it. You don't need any of this to follow along. But if you are going to use one of these data sets for something other than learning, read the entry first and then go to the original.
+
+All of the files are in the `data/` folder that you can download as [data.zip](https://ml.andybunn.org/data.zip).
+
+| Data | File | Where we use it | License or terms |
+|---|---|---|---|
+| Killarney birds | `KillarneyBirds.csv` | Bootstrapping | Not stated |
+| Penguins | Comes with R | Cross validation | CC0 |
+| Breast cancer | `wisc_bc_data.csv` | kNN, ensembles | CC BY 4.0 |
+| Fish | `fishcatch.csv` | kNN, decision trees, ensembles | Not stated |
+| Fire warnings | `fire.csv` | Decision trees | Made up for this book |
+| Mushrooms | `mushroomsClean.csv` | Decision trees | CC BY 4.0 |
+| Lead in St. Louis | `STL_Pb.csv` | Regression trees | CC BY 4.0 |
+| Tree growth | `GrowthTempWater.csv` | Regression trees | Made up for this book |
+| Solar radiation | `solarPrediction.rds` | Neural networks | Open Database (contents: DbCL 1.0) |
+| Faces | `faces.csv` | Eigenfaces | Credit AT&T Laboratories Cambridge |
+| Leaves | `data_Sha_64.txt` | Eigenfaces | CC BY 4.0 |
+
+## Killarney Birds
+The number of territories held by breeding males for 31 species of birds in nine blocks of woodland in Killarney, Ireland. The original data are from Batten (1976). The same data are in the `wiqid` package for R as `KillarneyBirds`, and the help file there describes each of the nine habitats.
+
+Batten LA. 1976. Bird communities of some Killarney woodlands. Proceedings of the Royal Irish Academy 76: 285-313.
+
+## Penguins
+Measurements of three species of penguins from the Palmer Archipelago in Antarctica. These were collected by Kristen Gorman and the Palmer Station Long Term Ecological Research program. The data come with R now (version 4.5 and up) so there is no file to download. If you have an older version of R, they are also in the `palmerpenguins` package but some of the columns have longer names there (e.g., `bill_length_mm` and not `bill_len`).
+
+Gorman KB, Williams TD, Fraser WR. 2014. Ecological sexual dimorphism and environmental variability within a community of Antarctic penguins (genus *Pygoscelis*). PLoS ONE 9(3): e90081. <https://doi.org/10.1371/journal.pone.0090081>
+
+Horst AM, Hill AP, Gorman KB. 2020. palmerpenguins: Palmer Archipelago (Antarctica) penguin data. <https://doi.org/10.5281/zenodo.3960218>
+
+## Breast Cancer
+Measurements of cell nuclei from 569 breast tumors along with the diagnosis. The file has the same values as the original at the UCI Machine Learning Repository. The rows are in a different order and the columns have names, which the original doesn't.
+
+Wolberg W, Mangasarian O, Street N, Street W. 1993. Breast Cancer Wisconsin (Diagnostic). UCI Machine Learning Repository. <https://doi.org/10.24432/C5DW2B>
+
+## Fish
+Size measurements of 159 fish from seven species, all caught in the same lake in Finland and published in 1917. Juha Puranen at the University of Helsinki submitted them to the data archive at the Journal of Statistics Education, which is where I got them. You can see the [original data](http://jse.amstat.org/datasets/fishcatch.dat.txt) and the [description](http://jse.amstat.org/datasets/fishcatch.txt).
+
+I replaced the species codes with names. The original gives height and width only as a percentage of length, so `height_cm` and `width_cm` are calculated from those. One bream is missing its weight and one roach has a weight of zero. Both of those are in the original too. A fish that weighs nothing is quite a catch.
+
+Brofeldt P. 1917. Bidrag till kaennedom on fiskbestondet i vaera sjoear. Laengelmaevesi. In: Jaervi TH, Finlands Fiskeriet Band 4. Helsingfors. (Spelled as it is in the archive.)
+
+## Fire Warnings
+A toy data set that I made up with 14 days of weather and whether or not a fire warning was issued. It has the same setup as the "play tennis" data that people have used to teach decision trees since Quinlan (1986). Don't use it to learn anything about fire.
+
+Quinlan JR. 1986. Induction of decision trees. Machine Learning 1: 81-106.
+
+## Mushrooms
+Descriptions of 8124 hypothetical mushrooms from 23 species, based on a field guide from the Audubon Society. Each one is labeled as edible or poisonous. In the original, the mushrooms of unknown edibility are lumped in with the poisonous ones.
+
+This file is different from the original in ways that matter. The codes were replaced with words. The `odor` column is gone and so is `veil-type`, which had the same value in every row. Some categories were combined: bell, knobbed, and sunken caps are all called sunken, and silky stalks are called smooth. And the labels are flipped for 153 of the mushrooms (about 2%). That includes 72 that are poisonous in the original and edible here. The flips are there so that the exercise isn't too easy. With the original labels a decision tree classifies the withheld mushrooms perfectly, and then there are no mistakes to think about. So please don't use this file to decide what's for dinner. If you want the data for anything other than the exercise, get the original.
+
+Mushroom. 1987. UCI Machine Learning Repository. <https://doi.org/10.24432/C5959T>
+
+## Lead in St. Louis
+The percentage of blood tests in children that showed elevated lead for 106 census tracts from 2010 to 2015, along with race and poverty. The lead data are from an investigation by Reuters. Christopher Prener at Saint Louis University put them together with the census data for a sociology class and that's the version I started with.
+
+The original has counts of people. I divided those by the total population of each tract to get proportions. Watch out for `pctPovertyu18`. It's the number of kids in poverty divided by everybody in the tract, not by the number of kids. And even though the names start with `pct`, everything is a proportion from zero to one.
+
+Prener C. STL_HEALTH_Lead. <https://github.com/slu-soc1120/STL_HEALTH_Lead>
+
+Reuters. Unsafe at Any Level. <https://www.reuters.com/investigates/special-report/usa-lead-testing/>
+
+## Tree Growth
+A year of daily tree growth, temperature, and soil water. I made these up too. The dates run from October 2018 through September 2019 and the values go from about zero to one. They are good for practice and nothing else.
+
+## Solar Radiation
+Sunlight and weather from September through December of 2016, recorded about every five minutes. These were posted on Kaggle as "Solar Radiation Prediction" by a user named Andrey for a NASA hackathon. The page thanks NASA for the data but doesn't say where the weather station was. The clock times are all in Hawaii time, which is a pretty good hint.
+
+The original is in `SolarPrediction.csv`. For `solarPrediction.rds` I combined the date and time into one column and dropped the wind direction. The times are in Hawaii time.
+
+Solar Radiation Prediction. 2017. Kaggle. <https://www.kaggle.com/datasets/dronio/SolarEnergy>
+
+## Faces
+Ten photos each of 40 people taken at a lab in Cambridge between April 1992 and April 1994. The originals are 92 by 112 pixels. We use the common 64 by 64 version that is usually called the Olivetti faces. Each column in the file is one photo and each row is a pixel. The lab asks that you credit AT&T Laboratories Cambridge when you use the images. These are photos of people, so be thoughtful about what you do with them.
+
+[The Database of Faces](https://cam-orl.co.uk/facedatabase.html). AT&T Laboratories Cambridge.
+
+Samaria F, Harter A. 1994. Parameterisation of a stochastic model for human face identification. Proceedings of the 2nd IEEE Workshop on Applications of Computer Vision: 138-142. <https://doi.org/10.1109/ACV.1994.341300>
+
+## Leaves
+Sixteen leaves from each of 100 species of plants. The original has three sets of descriptors (shape, margin, and texture) and we only use the shape file. The pictures of leaves in the exercise are from the same collection.
+
+Cope J, Beghin T, Remagnino P, Barman S. One-hundred plant species leaves data set. UCI Machine Learning Repository. <https://doi.org/10.24432/C5RG76>
+
+## Made Up Data
+Besides the fire and tree growth files, the rest of the data in the book are typed in or simulated in the chapters. That includes the alpacas, the dice, the wiggly line in the cross validation chapter (saved as `dat_cv.csv`), and the examples with one $x$ and one $y$ in the chapters on regression trees and neural networks. You can find the code for all of them in the source files for the book.

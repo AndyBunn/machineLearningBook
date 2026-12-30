@@ -18,20 +18,13 @@ library(C50)
 
 As usual we'll want `tidyverse`[@R-tidyverse] and `caret`[@R-caret] for cross validation. The main function for the classification tree we will be using is in `C50`[@R-C50].
 
-## Reading
-Chapter 5: Divide and Conquer -- Classification Using Decision Trees and Rules in Machine Learning with R: Expert techniques for predictive modeling, 3rd Edition.
-
-For this reading focus on pages 125-135. We are going to cover the C5.0 algorithm in this module. You might want to skim the rest but learning this algorithm is good for our purposes here. There are roughly a zillion ways to make decision trees and I want you to get the idea of how they are applied. We will look under the hood at the C5.0 algorithm but not wade through the gory details of the others.
-
-Chapter 10: Decision Trees!!! in The StatQuest Illustrated Guide to Machine Learning!!! Focus on part one.
-
 ## Growing and Pruning
-You have the idea from the reading that there are two jobs that take place when making a decision tree. First, you grow the tree by partitioning the data according to some splitting algorithm. That's what we will focus on here. The "problem" with these algorithms is that they are very effective at partitioning data and prone to overfitting. That is, they can accurately classify a training data set but make so many fine splits that the data aren't generalizable to testing data. So the trees have to be pruned by some set of rules to make them more generally applicable. Just like a garden or an orchard, you cultivate growth and then have to weed and prune to get what you want.
+There are two jobs that take place when making a decision tree. First, you grow the tree by partitioning the data according to some splitting algorithm. That's what we will focus on here. The "problem" with these algorithms is that they are very effective at partitioning data and prone to overfitting. That is, they can accurately classify a training data set but make so many fine splits that the data aren't generalizable to testing data. So the trees have to be pruned by some set of rules to make them more generally applicable. Just like a garden or an orchard, you cultivate growth and then have to weed and prune to get what you want.
 
 We will focus mostly on the growing of the trees in this module.
 
 ## Entropy and Information Gain
-The reading is a blend of nitty gritty details about classification and big picture concepts on how and why trees are useful. There is a lot of ink spent on the ideas of entropy and information gain. For our decision tree splits we are going to make splits on variables that create an orderly partitioning of the data based on entropy and information gain.
+There are roughly a zillion ways to make decision trees. We are going to look under the hood of one of them, the C5.0 algorithm. For our decision tree splits we are going to make splits on variables that create an orderly partitioning of the data based on entropy and information gain.
 
 I'll be frank here. If you want to hum the details of the splitting and skip to the example at the bottom go ahead. I think working through this is valuable but sometimes you have to know when it's OK to skim and this is one of those times. You can use decision trees and not fully understand the entropy splitting. But it's cool and pretty simple!
 
@@ -286,7 +279,7 @@ The data above are all categorical. But we can use information gain for continuo
 ## A Real Example
 
 ### Go Fish
-We classified the fish data from last week. Remember? Let's imagine a world where there was a good reason to classify the species based on variables you could extract from images -- e.g., length, width, height. This is a classic kind of machine learning and big data scenario. Can the machine find patterns in a data cloud that we couldn't determine *a priori*? Can the machine do this in a way that is generalizable to a test data set?
+We classified some of these fish in the kNN exercises. Remember? Let's imagine a world where there was a good reason to classify the species based on variables you could extract from images -- e.g., length, width, height. This is a classic kind of machine learning and big data scenario. Can the machine find patterns in a data cloud that we couldn't determine *a priori*? Can the machine do this in a way that is generalizable to a test data set?
 
 ```{r}
 fish <- read_csv("data/fishcatch.csv")
@@ -314,45 +307,106 @@ plot_ly(fishFiltered,
 
 
 ### Fish Finder
-In `fishFiltered' we have seven species to predict and seven variables that we can measure non-invasively. Can we predict the species from these (often highly correlated) variables?
+In `fishFiltered` we have seven species to predict and seven variables that we can measure non-invasively. Can we predict the species from these (often highly correlated) variables?
 
-Note that the predictor variables are continuous, so the algorithm will have to bin them all in a clever way.
+Before we do anything else, let's hold out 30% of the fish for testing and put them somewhere the tree can't see them.
 
 ```{r}
-treeModel <- C5.0(common_name~., data=fishFiltered)
+n <- nrow(fishFiltered)
+rows2test <- sample(n,0.3*n)
+testing <- fishFiltered[rows2test,]
+training <- fishFiltered[-rows2test,]
+```
+
+Now we can grow a tree with the training data. The predictor variables are all continuous, so the algorithm looks for the cut point in each one that gives the most information gain.
+
+```{r}
+treeModel <- C5.0(common_name~., data=training)
 summary(treeModel) 
 ```
 
-Wow. The algorithm did a fantastic job. The accuracy is very good, as is the confusion matrix. Note how the tree split off the two bream species right away using  the height to length ratio (bream are pretty tall relative to their length I guess) and then separated the silver bream from the common bream by the total length variable. Let's visualize this first and second split in the tree.
+That's a lot of output. Start with the tree itself and read it like an outline. Each line is a rule and the indented lines below it are the rules that come next. When you get to a species name you've hit the end of a branch. The number in parentheses is how many fish ended up there and if there is a second number after a slash, that's how many of them were the wrong species.
 
-Also, this is important, unlike kNN we see which variables are useful here which gives us understanding of the system. It's not a blind classifier.
-
-```{r}
-ggplot() +
-  geom_point(data=fishFiltered,
-             mapping = aes(x=height2length_pct,
-                           y=length_nose2tail_end_cm,
-                           color=common_name)) +
-  geom_vline(xintercept=31.6) + geom_hline(yintercept=29.4) + 
-  annotate("rect", xmin = -Inf, xmax = 31.6, ymin = -Inf, ymax = Inf,
-           alpha = 0.5,fill = "grey") +
-  labs(x="Height to Length (%)",y="Nose to Tail Length (cm)")
-```
-
-That does an admirable job of pulling out the two bream species. The next split continues along these lines deftly separating smelt from pike.
+Also, this is important, unlike kNN we see which variables are useful here which gives us understanding of the system. It's not a blind classifier. Look at the "Attribute usage" at the bottom. Every single fish gets sorted by `height2length_pct`, which is how tall a fish is relative to its length. The first two cuts in the tree both use it. Let's take a look at them.
 
 ```{r}
-ggplot() +
-  geom_point(data=fishFiltered,
-             mapping = aes(x=height2length_pct,
-                           y=length_nose2tail_end_cm,
-                           color=common_name)) +
-  geom_vline(xintercept=18.9) + geom_hline(yintercept=21.5) + 
-  annotate("rect", xmin = 18.9, xmax = Inf, ymin = -Inf, ymax = Inf,
-           alpha = 0.5,fill = "grey") +
-  labs(x="Height to Length (%)",y="Nose to Tail Length (cm)")
+# the cut points are stored in the tree as text. This pulls out 
+# the first two, which are both for height2length_pct
+cuts <- str_match_all(treeModel$tree, 'cut="([0-9.]+)"')[[1]][1:2,2]
+cuts <- as.numeric(cuts)
+
+ggplot(data=training,
+       mapping = aes(x=height2length_pct,
+                     y=length_nose2tail_end_cm,
+                     color=common_name)) +
+  geom_point() +
+  geom_vline(xintercept=cuts, linetype="dashed") +
+  labs(x="Height to Length (%)",y="Nose to Tail Length (cm)",color=NULL) +
+  theme_minimal()
 ```
-After that? The mess in the middle requires a different approach trying to pull apart species with a `height2length_pct` more than 18.9 and  less than 31.6. The tree gets pretty deep. Is it overfit? 
+
+On the right, above `r round(cuts[1],1)`%, are the tall fish. Those are the two species of bream and the tree tells them apart by size because silver bream are a lot smaller. On the left, below `r round(cuts[2],1)`%, are the long skinny fish. Those are the pike and the smelt and they are easy to tell apart too because a pike is a whole lot longer than a smelt. That's four species with just a couple of rules each. And they are rules that make sense! You could explain them to somebody on a boat.
+
+After that? The mess in the middle is perch, roach, and ide and they are all about the same shape. The tree has to get pretty deep to pull them apart. Look at how many of the branches end with just a few fish in them. Is it overfit? 
+
+### How Did It Do?
+Let's see how well the tree classifies the fish it was trained on and then how well it does with the fish it has never seen.
+
+```{r}
+fitsTraining <- predict(treeModel,training)
+fitsTesting <- predict(treeModel,testing)
+
+# accuracy on the training data
+mean(fitsTraining == training$common_name)
+# accuracy on the withheld data
+mean(fitsTesting == testing$common_name)
+```
+
+```{r, echo=FALSE}
+accTraining <- round(mean(fitsTraining == training$common_name) * 100)
+accTesting <- round(mean(fitsTesting == testing$common_name) * 100)
+```
+
+There it is. The tree gets `r accTraining`% of the training data right and `r accTesting`% of the testing data. If we had fit the tree to all the fish and stopped there we'd have walked away thinking this was close to perfect. The tree learned some things about fish and it also memorized some things about these particular fish. That second part is the overfitting.
+
+Here is the confusion matrix for the testing data.
+
+```{r}
+cm <- confusionMatrix(fitsTesting,testing$common_name)
+cm
+```
+
+The accuracy is still much better than the No Information Rate of `r round(cm$overall["AccuracyNull"] * 100)`%, which is what we'd get if we called every fish by the name of the most common species. And the kappa is `r round(cm$overall["Kappa"],2)`. So the tree is doing something useful. But look at the table and see where the mistakes are. Are they spread out evenly among the species?
+
+### Which Fish Are Hard?
+We only have `r nrow(testing)` fish in the testing data and some of the species only show up once or twice. That's not enough to say much about any one species. So you know what to do. ABCv.
+
+Here is a repeated 10-fold cross validation using all of the fish. `caret` calls a single C5.0 tree `C5.0Tree`. I'm saving the predictions so that we can see how often each species was classified correctly when it was withheld.
+
+```{r}
+treeCV <- train(common_name~., data=fishFiltered,
+                method="C5.0Tree",
+                trControl = trainControl(method="repeatedcv",
+                                         number=10, repeats=20,
+                                         savePredictions=TRUE))
+
+speciesSkill <- treeCV$pred %>%
+  group_by(species = obs) %>%
+  summarise(correct = mean(pred == obs)) %>%
+  left_join(fishFiltered %>% count(species = common_name), 
+            by = "species") %>%
+  arrange(desc(correct))
+speciesSkill
+```
+
+```{r, echo=FALSE}
+skillFor <- function(sp) { round(speciesSkill$correct[speciesSkill$species == sp] * 100) }
+nFor <- function(sp) { speciesSkill$n[speciesSkill$species == sp] }
+```
+
+The cross validated accuracy is `r round(mean(treeCV$pred$pred == treeCV$pred$obs) * 100)`%. But that one number is hiding a lot. The pike are right `r skillFor("pike")`% of the time. The roach are right `r skillFor("roach")`% of the time. And the poor ide? `r skillFor("ide")`%. 
+
+That makes sense when you think about it. The ide are stuck in that mess in the middle with the perch and the roach and there are only `r nFor("ide")` of them in the whole data set compared to `r nFor("perch")` perch. There just isn't much for the tree to learn from. If you are out counting fish and the ide are the ones you care about, an accuracy of `r round(mean(treeCV$pred$pred == treeCV$pred$obs) * 100)`% isn't going to do you any good.
 
 ### Visualizing the Tree
 The plotting support for `C5.0` is not great. You can use the default plot option but it's a little clunky. The code is below for the whole tree and then a subtree but I'm not including them here because they are too big and ugly. Run them if you like.
@@ -365,28 +419,11 @@ plot(treeModel,subtree = 2)
 
 There are some amazing visualizations out there for decision trees. E.g., [visNetwork](https://datastorm-open.github.io/visNetwork/) and [collapsibleTree](https://adeelk93.github.io/collapsibleTree/) but none of those packages use the `C5.0` objects natively. I could figure out how to coerce it all if I spent some time on it but I haven't gotten around to it yet. When we start using `rpart` in the next module I'll show you some cool visualizations.
 
-### Train and Test
-Let's apply a training and testing data set to see how well the model works on an independent data set.
+## Exercises
 
-```{r}
-n <- nrow(fishFiltered)
-rows2test <- sample(n,0.3*n)
-testing <- fishFiltered[rows2test,]
-training <- fishFiltered[-rows2test,]
+Let's get some new data. This is a subset of the mushroom data found at the [UCI Machine Learning Repository](https://archive.ics.uci.edu/ml/datasets/mushroom). I've cleaned it up and made the labels more readable. Also, about 2% of the mushrooms are labeled wrong on purpose. With the original labels a tree gets every mushroom right and that's no fun. So don't use these data to pick dinner. The details are in the [data sources appendix](A2DataSources.qmd#mushrooms).
 
-treeModel <- C5.0(common_name~.,data=training)
-
-fits <- predict(treeModel,testing)
-confusionMatrix(fits,testing$common_name)
-```
-
-How did this algorithm do with a testing sample? There are a few more wrinkles but quite well overall. Let's look at it.
-
-In this confusion matrix, the overall accuracy is about 79%, which is far higher than the No Information Rate (NIR) of roughly 30%, indicating that the model is doing substantially better than always predicting the most common species (perch). The Kappa value (~0.73) supports this, showing strong agreement beyond chance despite class imbalance. However, class-level performance varies widely. Some species, such as pike and smelt, are classified perfectly in this test set, while others show clear problems. In particular, the model never predicts ide at all, giving a sensitivity of 0 for that class despite nonzero prevalence, and roach also has low sensitivity with many misclassified as perch or ide. Specificity is high for nearly all classes, meaning the model is generally good at ruling out species, but this comes at the cost of missing certain classes entirely. It is also important to remember that this matrix comes from a single train/test split; a truly cross-validated model would provide a more reliable picture of performance and class-specific uncertainty across many resampled splits.
-
-## Your Work
-
-Let's get some new data. This is a subset of the mushroom data found at the [UCI Machine Learning Repository](https://archive.ics.uci.edu/ml/datasets/mushroom). I've cleaned it up and made the labels more readable. Go ahead and read it in and look at it a bit.
+Go ahead and read it in and look at it a bit.
 
 ```{r, message=FALSE}
 mushrooms <- read_csv("data/mushroomsClean.csv")
@@ -400,23 +437,7 @@ In the example above with the fish, we saw how we can understand the system a bi
 
 Make sure you do some testing and training. You can go full cross validation with `caret` of course but that is up to you. I'm going to save the discussion around boosting and the growing of "random forests" for the second to last module on meta learning. We will get there, don't you worry.
 
-```{r,eval=F,echo=F}
+## Further Reading
+Lantz B. 2019. Machine Learning with R: Expert Techniques for Predictive Modeling, 3rd Edition. Packt. Chapter 5 covers decision trees and rules. The part on the C5.0 algorithm goes with what we did here and is worth your time. You can skim the rest.
 
-costMatrix <- matrix(c(0.5,0.5,0,1),nrow = 2,ncol = 2)
-colnames(costMatrix) <- c("poison","edible")
-rownames(costMatrix) <- c("poison","edible")
-treeModel <- C5.0(toxicity~.,data=mushrooms,costs=costMatrix)
-summary(treeModel)
-
-n <- nrow(mushrooms)
-rows2test <- sample(n,0.5*n)
-testing <- mushrooms[rows2test,]
-training <- mushrooms[-rows2test,]
-
-treeModel <- C5.0(toxicity~.,data=training)
-fits <- predict(treeModel,testing)
-confusionMatrix(fits,testing$toxicity)
-```
-
-
-
+Starmer J. 2022. The StatQuest Illustrated Guide To Machine Learning. ISBN 979-8811583607. See the first part of Chapter 10: Decision Trees!!!
