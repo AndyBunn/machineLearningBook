@@ -176,7 +176,7 @@ D <- 1 - sum(n*(n-1)) / (N*(N-1))
 D
 ```
 
-We can write a function to do this for any vector of species. I'll walk through how to write functions a bit in the video. It's a very useful skill.
+We can write a function to do this for any vector of species. If you haven't written one before, there isn't much to it. You name the function (`sdiFunc`), list what it needs inside `function()` (here that's `x`, a vector of counts), and put the steps between the curly braces. R hands back the value of the last line, which is why `D` is sitting there by itself. The `N` and `D` inside the function are its own copies, so they won't overwrite the ones we made above. Writing functions is a very useful skill.
 
 ```{r}
 sdiFunc <- function(x){
@@ -210,7 +210,7 @@ Looking at this we see that the `Sitka` and `Norway` habitat are lowest in diver
 
 ## Roll your own bootstrap for one habitat
 
-We can get an idea of the shape of the distribution of diversity for each habitat with the bootstrap. Here we go with 10,000 bootstrap replicates (`R`) of the diversity for `oak1`. Note the `replace=TRUE` in `sample`. That is the key for this method. Refer back to the video for why and how that works.
+We can get an idea of the shape of the distribution of diversity for each habitat with the bootstrap. Here we go with 10,000 bootstrap replicates (`R`) of the diversity for `oak1`. Note the `replace=TRUE` in `sample`. That is the key for this method. Look back at [Why replacement matters](#why-replacement-matters) if you want a refresher on why.
 
 ```{r, fig.height=4, fig.width=6}
 R <- 1e4

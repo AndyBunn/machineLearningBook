@@ -53,7 +53,7 @@ Let's calculate entropy ($S$) with following the formula:
 $$ S = \sum_{i=1}^{c}-p_i \times \log_2(p_i)$$
 where $c$ is the number of classes and $p$ is the proportion of cases in class $i$ (e.g., `FireWarning` has two classes: "Yes" and "No").
 
-Looking at the `FireWarning` column we can see that there are 8 instances of "Yes" and 6 instances of "No". Or about 57% "Yes" and 43% "No". This is pretty balanced, so we know going in that the entropy level is high (it'll be near one, right? See Figure 5.6 in the reading).
+Looking at the `FireWarning` column we can see that there are 8 instances of "Yes" and 6 instances of "No". Or about 57% "Yes" and 43% "No". This is pretty balanced, so we know going in that the entropy level is high (it'll be near one, right?). With two classes, entropy tops out at one when the split is 50/50 and drops to zero when every case is the same class.
 
 $$ S = -p_{Yes} \times \log_2(p_{Yes}) - p_{No} \times log_2(p_{No})$$
 $$ S = -\frac{8}{14} \times \log_2(\frac{8}{14}) - \frac{6}{14} \times \log_2(\frac{6}{14})$$
