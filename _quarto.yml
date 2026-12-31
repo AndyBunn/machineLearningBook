@@ -29,7 +29,7 @@ book:
         - 04HiDiddilyHoNeighborino.qmd
         - 05SoManyChoices.qmd
         - 06Discrete2Continuous.qmd
-        - 06xAsideOLS_Algebric_Matrix.qmd
+        - 06xAsideOLS-Algebra-Matrix.qmd
     - part: "Models You Can't"
       chapters:
         - 07IfIOnlyHadABrain.qmd
