@@ -62,11 +62,22 @@ The goal by the end isn't to have memorized a set of algorithms. It's to have en
 
 ## Technical Setup
 
-This document was written in Markdown using Quarto and built with **R version `r getRversion()`**. You should be reasonably up to date on your versions of R, RStudio, and relevant packages. You can update your packages by running:
+This document was written in Markdown using Quarto and built with **R version `r getRversion()`**. You need R 4.5 or newer because we use a data set that older versions don't have. Run `R.version.string` to see what you've got. If it's old, get a new one from [CRAN](https://cran.r-project.org/).
+
+### Install the Packages
+
+Here is everything the chapters use. Install it all now and you won't have to stop later. It takes a while. Go get a coffee.
 
 ``` r
-update.packages()
+install.packages(c("tidyverse", "boot", "ggridges", "caret", "PNWColors", 
+                   "gam", "class", "scales", "plotly", "C50", "rpart", 
+                   "visNetwork", "sparkline", "Cubist", "neuralnet", 
+                   "nnet", "ggthemes", "gganimate", "gifski", "av", 
+                   "ipred", "randomForest", "gbm", "ggrepel", "viridis",
+                   "png", "magick", "rmarkdown"))
 ```
+
+If you already have most of these, run `update.packages()` to get current.
 
 ### Project Structure
 
@@ -100,6 +111,20 @@ In your code, use paths like `"data/fishcatch.csv"` rather than full file paths.
 ```
 fishcatch <- read.csv("data/fishcatch.csv")
 ```
+
+### Test Your Setup
+
+Do this before the first module. Make a new Quarto or R Markdown document in your project, put this in a code chunk, and render it.
+
+``` r
+library(tidyverse)
+library(caret)
+fishcatch <- read_csv("data/fishcatch.csv")
+ggplot(fishcatch, aes(x = height_cm, y = weight_g)) + 
+  geom_point()
+```
+
+If you get a document with a scatter plot of fish in it, you're ready. If you don't, bring the error message to studio and we'll sort it out.
 
 
 ```{r include=FALSE}

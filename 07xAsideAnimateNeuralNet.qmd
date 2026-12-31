@@ -103,7 +103,7 @@ p2
 
 ## Animate
 
-Below is a combo of the fits and the skill in a GIF. Note that combining the two plots to have it all work side by side is a little more complicated than I'd like it to be and we have to use the `magick` library. See [here](https://github.com/thomasp85/gganimate/wiki/Animation-Composition). I hid the code because it's yucky and confusing. But it's on the repo in the Rmd file if you want to see it.
+Below is a combo of the fits and the skill in a GIF. Note that combining the two plots to have it all work side by side is a little more complicated than I'd like it to be and we have to use the `magick` library. See [here](https://github.com/thomasp85/gganimate/wiki/Animation-Composition). I hid the code because it's yucky and confusing. But it's on the repo if you want to see it.
 
 ```{r make gifs and append, eval = TRUE, echo = FALSE, message = FALSE, warning = FALSE}
 library(magick)

@@ -80,8 +80,8 @@ p1 <- ggplot() +
   geom_point(aes(x=x_left,y=y_left),col="darkgreen",size=3) +
   geom_point(aes(x=x_right,y=y_right),col="darkblue",size=3) +
   labs(x="x",y="y") +
-  scale_y_continuous(expand = c(0,0.1)) +
-  coord_cartesian(ylim=c(0,1),clip = "off")
+  scale_y_continuous(breaks = seq(0,1,by=0.25),expand = c(0,0.1)) +
+  coord_cartesian(ylim=c(0,1.2),clip = "off")
 
 p1
 ```
@@ -123,16 +123,16 @@ p1  + geom_segment(aes(y=ybar_left,yend=ybar_left,
   geom_segment(aes(y=ybar_right,yend=y_right,
                    x=x_right,xend=x_right),
                color="darkblue", linetype="dashed") +
-  geom_text(mapping = aes(x=mean(x_left),y=1,
+  geom_text(mapping = aes(x=mean(x_left),y=1.2,
                           label=paste("SSD=",
                                       round(resids_left,3),
                                       sep="")),
-            color="darkgreen",vjust=-1) +
-  geom_text(mapping = aes(x=mean(x_right),y=1,
+            color="darkgreen") +
+  geom_text(mapping = aes(x=mean(x_right),y=1.2,
                           label=paste("SSD=",
                                       round(resids_right,3),
                                       sep="")),
-            color="darkblue",vjust=-1) +
+            color="darkblue") +
   labs(subtitle = paste("Total SSD=",
                         round(resids_left+resids_right,3),
                         sep=""))
@@ -167,8 +167,8 @@ p2 <- ggplot() +
   geom_point(aes(x=x_left,y=y_left),col="darkgreen",size=3) +
   geom_point(aes(x=x_right,y=y_right),col="darkblue",size=3) +
   labs(x="x",y="y") +
-  scale_y_continuous(expand = c(0,0.1)) +
-  coord_cartesian(ylim=c(0,1),clip = "off")
+  scale_y_continuous(breaks = seq(0,1,by=0.25),expand = c(0,0.1)) +
+  coord_cartesian(ylim=c(0,1.2),clip = "off")
 
 p2  + geom_segment(aes(y=ybar_left,yend=ybar_left,
                        x=min(x_left),xend=max(x_left)),
@@ -182,12 +182,12 @@ p2  + geom_segment(aes(y=ybar_left,yend=ybar_left,
   geom_segment(aes(y=ybar_right,yend=y_right,
                    x=x_right,xend=x_right),
                color="darkblue", linetype="dashed") +
-  geom_text(mapping = aes(x=mean(x_left),y=1,
+  geom_text(mapping = aes(x=mean(x_left),y=1.2,
                           label=paste("SSD=",round(resids_left,3),sep="")),
-            color="darkgreen",vjust=-1) +
-  geom_text(mapping = aes(x=mean(x_right),y=1,
+            color="darkgreen") +
+  geom_text(mapping = aes(x=mean(x_right),y=1.2,
                           label=paste("SSD=",round(resids_right,3),sep="")),
-            color="darkblue",vjust=-1) +
+            color="darkblue") +
   labs(subtitle = paste("Total SSD=",round(resids_left+resids_right,3),sep=""))
 
 ```
@@ -222,8 +222,8 @@ p3 <- ggplot() +
   geom_point(aes(x=x_left,y=y_left),col="darkgreen",size=3) +
   geom_point(aes(x=x_right,y=y_right),col="darkblue",size=3) +
   labs(x="x",y="y") +
-  scale_y_continuous(expand = c(0,0.1)) +
-  coord_cartesian(ylim=c(0,1),clip = "off")
+  scale_y_continuous(breaks = seq(0,1,by=0.25),expand = c(0,0.1)) +
+  coord_cartesian(ylim=c(0,1.2),clip = "off")
 
 p3  + geom_segment(aes(y=ybar_left,yend=ybar_left,
                        x=min(x_left),xend=max(x_left)),
@@ -237,12 +237,12 @@ p3  + geom_segment(aes(y=ybar_left,yend=ybar_left,
   geom_segment(aes(y=ybar_right,yend=y_right,
                    x=x_right,xend=x_right),
                color="darkblue", linetype="dashed") +
-  geom_text(mapping = aes(x=mean(x_left),y=1,
+  geom_text(mapping = aes(x=mean(x_left),y=1.2,
                           label=paste("SSD=",round(resids_left,3),sep="")),
-            color="darkgreen",vjust=-1) +
-  geom_text(mapping = aes(x=mean(x_right),y=1,
+            color="darkgreen") +
+  geom_text(mapping = aes(x=mean(x_right),y=1.2,
                           label=paste("SSD=",round(resids_right,3),sep="")),
-            color="darkblue",vjust=-1) +
+            color="darkblue") +
   labs(subtitle = paste("Total SSD=",round(resids_left+resids_right,3),sep=""))
 ```
 
@@ -283,8 +283,8 @@ for(i in 4:(n-4)){
     geom_point(aes(x=x_left,y=y_left),col="darkgreen",size=3) +
     geom_point(aes(x=x_right,y=y_right),col="darkblue",size=3) +
     labs(x="x",y="y") +
-    scale_y_continuous(expand = c(0,0.1)) +
-    coord_cartesian(ylim=c(0,1),clip = "off")
+    scale_y_continuous(breaks = seq(0,1,by=0.25),expand = c(0,0.1)) +
+    coord_cartesian(ylim=c(0,1.2),clip = "off")
   
   pTmp <- pTmp  + geom_segment(aes(y=ybar_left,yend=ybar_left,
                                    x=min(x_left),xend=max(x_left)),
@@ -298,12 +298,12 @@ for(i in 4:(n-4)){
     geom_segment(aes(y=ybar_right,yend=y_right,
                      x=x_right,xend=x_right),
                  color="darkblue", linetype="dashed") +
-    geom_text(mapping = aes(x=mean(x_left),y=1,
+    geom_text(mapping = aes(x=mean(x_left),y=1.2,
                             label=paste("SSD=",round(resids_left,3),sep="")),
-              color="darkgreen",vjust=-1) +
-    geom_text(mapping = aes(x=mean(x_right),y=1,
+              color="darkgreen") +
+    geom_text(mapping = aes(x=mean(x_right),y=1.2,
                             label=paste("SSD=",round(resids_right,3),sep="")),
-              color="darkblue",vjust=-1) +
+              color="darkblue") +
     labs(subtitle = paste("Total SSD=",round(resids_left+resids_right,3),sep=""))
   print(pTmp)
 }
@@ -391,8 +391,8 @@ for(i in 4:(n-4)){
     geom_point(aes(x=x_left,y=y_left),col="darkgreen",size=3) +
     geom_point(aes(x=x_right,y=y_right),col="darkblue",size=3) +
     labs(x="x",y="y") +
-    scale_y_continuous(expand = c(0,0.1)) +
-    coord_cartesian(ylim=c(0,1),clip = "off")
+    scale_y_continuous(breaks = seq(0,1,by=0.25),expand = c(0,0.1)) +
+    coord_cartesian(ylim=c(0,1.2),clip = "off")
   
   pTmp <- pTmp  + geom_segment(aes(y=ybar_left,yend=ybar_left,
                                    x=min(x_left),xend=max(x_left)),
@@ -406,12 +406,12 @@ for(i in 4:(n-4)){
     geom_segment(aes(y=ybar_right,yend=y_right,
                      x=x_right,xend=x_right),
                  color="darkblue", linetype="dashed") +
-    geom_text(mapping = aes(x=mean(x_left),y=1,
+    geom_text(mapping = aes(x=mean(x_left),y=1.2,
                             label=paste("SSD=",round(resids_left,3),sep="")),
-              color="darkgreen",vjust=-1) +
-    geom_text(mapping = aes(x=mean(x_right),y=1,
+              color="darkgreen") +
+    geom_text(mapping = aes(x=mean(x_right),y=1.2,
                             label=paste("SSD=",round(resids_right,3),sep="")),
-              color="darkblue",vjust=-1) +
+              color="darkblue") +
     labs(subtitle = paste("Total SSD=",round(resids_left+resids_right,3),sep=""))
   print(pTmp)
 }
@@ -613,11 +613,12 @@ I still like the approach. My issue with regression trees is that they basically
 I have some data on tree growth in the tropics. The data are daily over the course of a year. The file `GrowthTempWater.csv` has four columns. The first is the date, the second is cambial growth, the third is average daily temperature and the fourth is total plant available water in soil.  The last three are all unitless and range from zero to one. Lower numbers mean less growth, lower temperature, less available water. Conversely, higher numbers mean faster growth, higher temps,  and more soil water. Having these be relative numbers will keep you from getting hung up on units (e.g., grams of carbon per day, degrees C, or cubic cm of water).
 
 ```{r}
-dat <- read_csv("data/GrowthTempWater.csv")
+dat <- read_csv("data/GrowthTempWater.csv") %>%
+  mutate(Date = mdy(Date)) # the dates look like 10/1/18
 datLong <- dat %>% pivot_longer(cols=-1)
-ggplot(datLong, aes(x=as.Date(Date),y=value)) + 
+ggplot(datLong, aes(x=Date,y=value)) + 
   geom_line() +
-  labs(y="Unitless") +
+  labs(x=NULL,y="Unitless") +
   theme_minimal() +
   facet_wrap(~name,ncol=1)
 ```

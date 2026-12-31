@@ -214,7 +214,9 @@ ggplot() +
 ```
 
 ## Exercises
-I'd like you to take a crack at coding up a classic problem well handled by permutation. The case of the possibly crooked die. 
+I'd like you to take a crack at coding up a classic problem. The case of the possibly crooked die. 
+
+This one is a close cousin of the permutation test. With the alpacas we had two groups, so we could shuffle the labels. With one die there are no labels to shuffle. But we know exactly how a fair die behaves, so we can simulate the null hypothesis directly by rolling a fair die over and over. That's called a Monte Carlo test. The logic is the same as before and only the way we make the fake data changes. As Downey says, there is only one test. 
 
 I have a six sided die.
 
@@ -242,16 +244,19 @@ obsXsq <- sum((Observed - Expected)^2 / Expected)
 obsXsq
 ```
 
-So here is the challenge I have for you. Can you do a permutation test and tell me the probability that my die is fair? To get you started I'll show you how to do 60 rolls of a fair die.
+So here is the challenge I have for you. Can you simulate a fair die many times and tell me how often it gives a chi square value at least as big as mine? That's your p-value. (Careful when you write it up. It is not the probability that my die is fair.) To get you started I'll show you how to do 60 rolls of a fair die.
 
 ```{r}
 possibleValues <- seq(1,6,by=1)
 ranRolls <- tibble(value=sample(x = possibleValues,
                                 size = nRolls,
                                 replace = TRUE)) 
-ranRollsSummary <- ranRolls %>% count(value)
+ranRollsSummary <- ranRolls %>% 
+  count(value = factor(value, levels = possibleValues), .drop = FALSE)
 ranRollsSummary
 ```
+
+The `factor` and `.drop = FALSE` business is there for the rare time when one of the numbers never comes up in 60 rolls. We want that to count as a zero and not vanish from the table.
 
 And here is the chi square value for that random roll table.
 

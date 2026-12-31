@@ -260,7 +260,7 @@ You could now do this for all of the habitats and make some inference about whet
 
 While writing loops is cool and makes you feel like a real programmer, there are loads of ways to do this in R using prefabricated functions. I'm being a little flip here -- I actually like writing my own functions and loops because I know exactly what's going on. But one should do that only to a point.
 
-The `boot` library in R is one of the most commonly used tools for resampling. I've been using R for 20 years (seriously) and I still find the syntax confusing for `boot`. The idea makes sense though. Any function that you write with a test statistic can be passed into `boot` which will do the looping for you with much greater efficiency than the loops you write yourself. I'll try to explain why in the video.
+The `boot` library in R is one of the most commonly used tools for resampling. I've been using R for 20 years (seriously) and I still find the syntax confusing for `boot`. The idea makes sense though. Any function that you write with a test statistic can be passed into `boot` which will do the looping for you with much greater efficiency than the loops you write yourself. We can talk about why in studio.
 
 So here is a function that replaces our `sdiFunc` in a way that `boot` understands. Basically it uses the `indices` argument to do the looping that we did with `sdiFunc` above.
 
@@ -298,4 +298,6 @@ I won't spoil the fun by describing all of them (`Normal` vs `Basic` vs `Percent
 
 ## Exercises
 
-Go ahead and calculate bootstraps of $D$ for for each habitat (Norway, Sitka, etc.) either with your own loop or with `boot`. Report on which habitats are different from the others in terms of bird community diversity. You should calculate confidence intervals of some kinds and do some visualizations. Report on what you see. Include a reflection at the end. What worked? What didn't? What victory can you share?
+Go ahead and calculate bootstraps of $D$ for each habitat (Norway, Sitka, etc.) either with your own loop or with `boot`. Report on which habitats are different from the others in terms of bird community diversity. You should calculate confidence intervals of some kinds and do some visualizations. Report on what you see. Include a reflection at the end. What worked? What didn't? What victory can you share?
+
+One thing to watch for. Only `r sum(birds$Sitka > 0)` of the `r nrow(birds)` species show up in `Sitka`, so every once in a while a resample ends up with no birds at all, or just one. Either way $D$ is zero divided by zero and you get `NaN`. If you wrote your own loop, `quantile` will then stop with an error. Use `na.rm = TRUE` in `quantile` and `mean` to skip those. If you used `boot`, then `boot.ci` drops them for you.
